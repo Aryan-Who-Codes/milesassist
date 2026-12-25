@@ -536,7 +536,7 @@ export class MapController {
     const bounds = new LngLatBounds()
     plan.routes.forEach((route) => route.line.forEach((point) => bounds.extend(point)))
     this.map.fitBounds(bounds, {
-      padding: { top: 80, left: 60, right: 70, bottom: isLargeScreen() ? 240 : 40 }, // room for the slider panel
+      padding: { top: 80, left: 60, right: 70, bottom: isLargeScreen() ? 270 : 40 }, // room for the slider panel
       maxZoom: 11,
       duration: animationMs(900),
     })

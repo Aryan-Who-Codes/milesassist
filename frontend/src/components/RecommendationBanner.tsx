@@ -74,6 +74,14 @@ export function RecommendationSign({ plan }: { plan: Plan }) {
   )
 }
 
+export function RoutesHeading() {
+  return (
+    <h2 className="flex items-baseline justify-between gap-3 text-lg leading-tight font-bold">
+      Routes <span className="text-sm font-medium text-slate-600">Lowest risk first</span>
+    </h2>
+  )
+}
+
 export function RankingRules() {
   return (
     <details className="text-sm text-slate-700">
@@ -84,6 +92,7 @@ export function RankingRules() {
         Fewest No Travel miles first, then fewest Severe miles, fewest High miles and lowest average risk. The fastest route only wins when
         all of these are exactly equal.
       </p>
+      <p className="mt-1">For the average, every mile counts: Low is 0, Moderate 1, High 2, Severe 3 and No Travel 4.</p>
     </details>
   )
 }

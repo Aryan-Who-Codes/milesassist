@@ -5,6 +5,7 @@ import { RISK_BY_KEY } from '../lib/risk'
 import { Icon } from './Icon'
 
 const MODERATE_WIND_MPH = 25 // drawn as a line, so a calm route also looks calm
+const MODERATE_IN_HR = { Rain: 0.1, Snow: 0.5 }
 const SCALE_MPH = 40 // the least the chart shows; stronger wind makes it taller
 
 interface LaneProps {
@@ -30,7 +31,7 @@ function Lane({ checkpoints, name, value }: LaneProps) {
       </div>
       <span className="mt-1 flex items-center gap-1.5">
         <Icon name={name === 'Rain' ? 'rain' : 'snow'} className="-mt-0.5 h-4 w-4" />
-        {name}, up to {most} in/hr
+        {name}, up to {most} in/hr. Moderate starts at {MODERATE_IN_HR[name]}.
       </span>
     </div>
   )
@@ -118,7 +119,7 @@ export function RouteStrip({ plan, route, selected, onSelect }: Props) {
       <Lane checkpoints={checkpoints} name="Rain" value={(c) => c.rain_in_hr} />
       <Lane checkpoints={checkpoints} name="Snow" value={(c) => c.snow_in_hr} />
       <p className="mt-1.5 text-sm text-slate-700">
-        Moderate starts at the dashed line, {MODERATE_WIND_MPH} mph.{dry && ' No rain or snow at any checkpoint.'}
+        For wind, Moderate starts at the dashed line, {MODERATE_WIND_MPH} mph.{dry && ' No rain or snow at any checkpoint.'}
         {otherCauses && ` Bars below it that are not green are risky because of ${otherCauses}, not wind.`}
       </p>
     </section>

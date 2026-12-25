@@ -3,7 +3,7 @@ import type { Checkpoint, Plan, RiskKey, Route } from '../api/types'
 import { GoodDepartureNote } from './BetterDepartureCard'
 import { CheckpointToggle } from './CheckpointTable'
 import { HeatmapPanel } from './HeatmapPanel'
-import { RankingRules, RecommendationSign } from './RecommendationBanner'
+import { RankingRules, RoutesHeading, RecommendationSign } from './RecommendationBanner'
 import { RouteCard } from './RouteCard'
 import { RouteStrip } from './RouteStrip'
 
@@ -91,6 +91,7 @@ export function RoutesSkeleton() {
     <Skeleton>
       <div className="space-y-5">
         <div className="space-y-3">
+          <RoutesHeading />
           <div className="space-y-3 pt-2">
             {SAMPLE.routes.map((route, i) => (
               <RouteCard key={route.id} plan={SAMPLE} route={route} selected={i === 0} onSelect={nothing} />

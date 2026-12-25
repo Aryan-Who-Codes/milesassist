@@ -5,7 +5,7 @@ import { Footer } from './components/Footer'
 import { HeatmapPanel } from './components/HeatmapPanel'
 import { MapBoundary } from './components/MapBoundary'
 import { ErrorAlert, LoadingPlan, Note, OfflineBanner, ServerWakeBanner } from './components/Notices'
-import { RankingRules, RecommendationBanner } from './components/RecommendationBanner'
+import { RankingRules, RoutesHeading, RecommendationBanner } from './components/RecommendationBanner'
 import { RouteCard } from './components/RouteCard'
 import { RouteStrip } from './components/RouteStrip'
 import { HeatmapSkeleton, MapSkeleton, RoutesSkeleton, TipSkeleton } from './components/Skeletons'
@@ -115,6 +115,7 @@ export default function App() {
             {plan && route && (
               <>
                 <div className="space-y-3">
+                  {plan.routes.length > 1 && <RoutesHeading />}
                   <section aria-label="Route options" className="space-y-3 pt-2">
                     {plan.routes.map((r) => (
                       <RouteCard key={r.id} plan={plan} route={r} selected={r === route} onSelect={() => selectRoute(r.id)} />

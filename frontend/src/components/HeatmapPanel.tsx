@@ -128,6 +128,7 @@ export function HeatmapPanel({ plan, heatmap, route, controllerRef }: Props) {
         ))}
       </ul>
 
+      <h2 className="skeleton-skip mt-3 text-sm leading-tight font-bold sm:col-span-2">Worst weather around your routes, hour by hour</h2>
       {/* One bar per hour, higher and darker when the weather is worse. The slider lies over them. */}
       <div className="relative mt-1.5 h-19 sm:col-span-2">
         <div className="absolute inset-x-3 top-4 bottom-3.5 border-b border-slate-300" aria-hidden="true">
@@ -140,6 +141,7 @@ export function HeatmapPanel({ plan, heatmap, route, controllerRef }: Props) {
                 width: `${80 / heatmap.hours}%`,
                 height: `${BAR_HEIGHTS[level] ?? 30}%`,
                 background: RISK_LEVELS[level]?.heat ?? 'var(--color-slate-200)',
+                opacity: i > arrival ? 0.35 : 1, // the truck is no longer on the road
               }}
             />
           ))}
@@ -182,7 +184,7 @@ export function HeatmapPanel({ plan, heatmap, route, controllerRef }: Props) {
         ))}
       </div>
       <p className="skeleton-skip mt-2 text-xs leading-snug text-slate-600 sm:col-span-2">
-        Bars: worst nearby, every hour. Squares: the chosen hour. Dots: the weather when you get there.
+        Squares on the map: the hour you choose here. Dots: the weather when you get there.
       </p>
     </section>
   )

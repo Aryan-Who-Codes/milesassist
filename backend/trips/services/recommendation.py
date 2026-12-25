@@ -43,11 +43,12 @@ def _miles_of(risk: Risk) -> Step:
     return Step(f"has fewer {risk.label} miles", lambda route: _exact(route.risk.miles[risk]))
 
 
+AVERAGE = Step("has a lower average risk", lambda route: _exact(route.risk.average), decimals=2)
 WEATHER_STEPS = [
     _miles_of(Risk.NO_TRAVEL),
     _miles_of(Risk.SEVERE),
     _miles_of(Risk.HIGH),
-    Step("has a lower average risk", lambda route: _exact(route.risk.average), decimals=2),
+    AVERAGE,
 ]
 
 
@@ -80,6 +81,16 @@ def _less_risk(step: Step, winner: RouteScore, losers: list[RouteScore]) -> str:
     return f"{step.advantage} ({shown:.{decimals}f}) than {_join(than)}"
 
 
+def _all_low(losers: list[RouteScore]) -> str:
+    """'is Low all the way, unlike Route C (75 Moderate miles)'. Easier to read than two averages.
+
+    Only for a winner with average 0. Its rivals tied with it on High miles and worse, so all they have is Moderate.
+    """
+    miles = [max(1, round(_round(route.risk.miles[Risk.MODERATE], 0))) for route in losers]
+    than = [f"{route.label} ({m} Moderate mile{'' if m == 1 else 's'})" for route, m in zip(losers, miles, strict=True)]
+    return f"is Low all the way, unlike {_join(than)}"
+
+
 def _why(winner: RouteScore, others: list[RouteScore], do_not_travel: bool) -> str:
     """One sentence that says where each of the other routes lost. `others` is sorted, best first."""
     parts, left = [], others
@@ -87,7 +98,8 @@ def _why(winner: RouteScore, others: list[RouteScore], do_not_travel: bool) -> s
         losers = sorted((route for route in left if step.value(route) > step.value(winner)), key=step.value)
         left = [route for route in left if route not in losers]
         if losers:
-            parts.append(_less_risk(step, winner, losers))
+            all_low = step is AVERAGE and step.value(winner) == 0
+            parts.append(_all_low(losers) if all_low else _less_risk(step, winner, losers))
 
     slower = [route for route in left if route.duration_s > winner.duration_s]
     if slower:
