@@ -26,6 +26,9 @@ SIDE_SHARE = 0.15                 # how far beside the route, as a share of its 
 SIDE_MIN_M, SIDE_MAX_M = 2_000, 80_000
 MAX_DOUBLED_BACK_M = 5_000        # an extra route that goes into a dead end and out again is not a real choice
 LB_TO_KG = 0.45359237
+# Many fleets limit their trucks to 65-70 mph. Without a top speed TomTom lets one average 72 mph for 1,100 miles, and a truck
+# that arrives too early also gets the weather of the wrong hour.
+TOP_SPEED_KMH = 109   # 68 mph
 CACHE_SECONDS = 10 * 60           # so changing only the checkpoint interval doesn't call TomTom again
 # The slowest possible plan has to fit in the 180 s the browser waits: 2 tries of 30 s here,
 # 20 s for extra routes, then up to 75 s for the weather (a minute for its rate limit, 15 s to answer).
@@ -81,6 +84,7 @@ def _ask(stops, depart_at, weight_kg, *, alternatives=0, route_type="fastest", e
         "key": settings.TOMTOM_API_KEY,
         "travelMode": "truck",
         "vehicleCommercial": "true",
+        "vehicleMaxSpeed": TOP_SPEED_KMH,
         "routeType": route_type,
         "maxAlternatives": alternatives,
         "departAt": f"{depart_at.astimezone(UTC):%Y-%m-%dT%H:%M:%SZ}",

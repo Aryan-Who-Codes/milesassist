@@ -44,7 +44,7 @@ def test_three_routes(web):
 
     assert "/40.000000,-90.000000:41.450000,-90.000000/json" in web.calls[0].request.url
     assert query(web.calls[0].request) == {
-        "key": "test-key-123", "travelMode": "truck", "vehicleCommercial": "true",
+        "key": "test-key-123", "travelMode": "truck", "vehicleCommercial": "true", "vehicleMaxSpeed": "109",
         "routeType": "fastest", "maxAlternatives": "2",
         "departAt": "2027-01-10T14:00:00Z", "extendedRouteRepresentation": ["distance", "travelTime"],
         "vehicleWeight": "20000",
@@ -133,3 +133,9 @@ def test_no_key(web, settings):
 
 def test_lb_to_kg():
     assert lb_to_kg(80_000) == 36_287
+
+
+def test_the_truck_has_a_top_speed(web):
+    only_one_suggestion(web)
+    fetch()
+    assert {query(call.request)["vehicleMaxSpeed"] for call in web.calls} == {"109"}   # km/h, also for our own searches

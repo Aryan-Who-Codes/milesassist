@@ -88,8 +88,9 @@ With more than 40,000 lb, High wind counts as Severe. With more than 30,000 lb, 
 | How many miles does a checkpoint stand for? | The road halfway to the checkpoint before and after it. |
 | Wind or gusts? | The ratings use steady wind, because the brief says wind speed. Gusts are shown, and the app warns when they reach 45 mph. |
 | What if the truck is too heavy? | Over 80,000 lb with cargo, the app warns that this is above the normal US limit and may need a permit. It still plans the trip, because permits exist. |
+| How fast does the truck drive? | At most 68 mph, because many fleets limit their trucks to 65 to 70. Without that TomTom let a 74,000 lb truck average 72 mph from Chicago to Dallas, and a truck that is too early also gets the weather of the wrong hour. |
 | Whose clock is the departure time? | The clock at the origin. |
-| How heavy is the truck? | The form starts with a typical dry van, 32,000 lb, and a heavy load of 42,000 lb. Everybody passes that step before the first plan, and a forgotten load can only make the ratings stricter. The empty weight can also be cleared. With a weight, TomTom avoids roads with weight limits, and that can change the trip: Chicago to Dallas went from 968 to 1,130 miles with a 74,000 lb truck. |
+| How heavy is the truck? | The form starts with a typical dry van, 32,000 lb, and a heavy load of 42,000 lb. Everybody passes that step before the first plan, and a forgotten load can only make the ratings stricter. The empty weight can also be cleared. With a weight, TomTom avoids roads with weight limits, and that can change the trip: Chicago to Dallas went from 968 to 1,056 miles with a 74,000 lb truck. |
 
 ## When something goes wrong
 
