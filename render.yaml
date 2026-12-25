@@ -38,7 +38,7 @@ services:
     headers:
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; connect-src 'self' https://*.onrender.com https://tiles.openfreemap.org https://basemap.nationalmap.gov https://api.weather.gov; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+        value: "default-src 'self'; connect-src 'self' https://*.onrender.com https://tiles.openfreemap.org https://tiles.maps.eox.at https://api.weather.gov; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
       - path: /*
         name: X-Content-Type-Options
         value: nosniff

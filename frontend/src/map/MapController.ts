@@ -51,9 +51,12 @@ const DARK_TINTS: [RegExp, string][] = [
   [/^boundary/, '#a3a4ae'],
   [/./, '#4d4e56'],
 ]
-// The USGS serves these photos of the United States to everybody, without a key.
-const PHOTO_TILES = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'
-const PHOTO_MAX_ZOOM = 16
+// Without a key, the same colours at every zoom, and also over the lakes and Canada, where the photos of the USGS have holes.
+// This is the layer of 2016, the one that is free for every use (CC BY 4.0).
+const PHOTO_TILES = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg'
+const PHOTO_CREDIT =
+  '<a href="https://s2maps.eu" target="_blank">Sentinel-2 cloudless</a> by <a href="https://eox.at" target="_blank">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017)'
+const PHOTO_MAX_ZOOM = 14 // one pixel is 10 m, closer tiles show nothing more
 const CELL_OPACITY = 0.62
 const COLOR_FADE_MS = 350 // MapLibre takes 300 ms
 const CELL_EDGE_OPACITY = 0.7
@@ -515,7 +518,7 @@ export class MapController {
 
     // The weather goes under the first label layer, so place names stay readable.
     const firstLabel = map.getStyle().layers.find((layer) => layer.type === 'symbol')?.id
-    map.addSource('photo', { type: 'raster', tiles: [PHOTO_TILES], tileSize: 256, maxzoom: PHOTO_MAX_ZOOM, attribution: 'Photos: USGS' })
+    map.addSource('photo', { type: 'raster', tiles: [PHOTO_TILES], tileSize: 256, maxzoom: PHOTO_MAX_ZOOM, attribution: PHOTO_CREDIT })
     map.addLayer({ id: 'photo', type: 'raster', source: 'photo', layout: { visibility: 'none' } }, firstLabel)
     map.addLayer(
       {

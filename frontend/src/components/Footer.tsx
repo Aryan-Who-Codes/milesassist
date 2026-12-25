@@ -46,7 +46,7 @@ export function Footer({ open }: { open: boolean }) {
           <Credit what="Map">
             <Link href="https://openfreemap.org/">OpenFreeMap</Link>, © <Link href="https://www.openmaptiles.org/">OpenMapTiles</Link>, data
             © <Link href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</Link>. Satellite photos by the{' '}
-            <Link href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</Link>
+            <Link href="https://s2maps.eu">Sentinel-2 cloudless by EOX</Link>
           </Credit>
           <Credit what="Your privacy">
             Your trip goes to TomTom for routes, and points on it to Open-Meteo and the National Weather Service for weather. We don't keep

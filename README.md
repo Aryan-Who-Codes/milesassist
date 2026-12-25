@@ -43,7 +43,7 @@ And because trucks also drive at night:
 | A recommendation with a reason | The green sign and the "Why" below it | `recommendation.py` |
 | A heatmap with a 0 to 48 hour slider | The squares and the bars under the map | `corridor.py`, `MapController.ts` |
 
-It is a Django REST API and a React + TypeScript page with a MapLibre map. Routes and place search come from TomTom, a list of towns from GeoNames, weather from Open-Meteo, official warnings from the US National Weather Service, the map from OpenFreeMap, and the satellite photos from the USGS. There is no login and no database, because nothing has to be stored.
+It is a Django REST API and a React + TypeScript page with a MapLibre map. Routes and place search come from TomTom, a list of towns from GeoNames, weather from Open-Meteo, official warnings from the US National Weather Service, the map from OpenFreeMap, and the satellite photos from Sentinel-2 cloudless by EOX. There is no login and no database, because nothing has to be stored.
 
 ## How a plan is made
 
@@ -237,7 +237,7 @@ Every field is checked twice: in the browser, so the driver sees the problem nex
 <details>
 <summary><b>Privacy</b>: what is sent where</summary>
 
-The TomTom key stays on the server. There are no accounts, no cookies and no tracking. The browser remembers the empty weight, the checkpoint distance and the map style, nothing else. A planned trip is also in the address of the page, after the `#`, so a reload, Back and Forward work and a link can be shared. Browsers don't send that part to any server. A trip that starts or ends at "My location" is left out of the address. TomTom gets the search text and the two places, Open-Meteo and the National Weather Service get points along the routes, and OpenFreeMap sees which part of the map is open, as does the USGS when the satellite photos are on. The server log has no visitor addresses and no search texts.
+The TomTom key stays on the server. There are no accounts, no cookies and no tracking. The browser remembers the empty weight, the checkpoint distance and the map style, nothing else. A planned trip is also in the address of the page, after the `#`, so a reload, Back and Forward work and a link can be shared. Browsers don't send that part to any server. A trip that starts or ends at "My location" is left out of the address. TomTom gets the search text and the two places, Open-Meteo and the National Weather Service get points along the routes, and OpenFreeMap sees which part of the map is open, as does EOX when the satellite photos are on. The server log has no visitor addresses and no search texts.
 
 </details>
 

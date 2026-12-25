@@ -472,6 +472,12 @@ main details:not(.maplibregl-ctrl) > summary:hover::after {
     left: 424px;
     transition: left 0.3s;
   }
+  /* It ends before the buttons in the other corner. */
+  #map .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib {
+    max-width: calc(100vw - 424px - 415px);
+    font-size: 11px;
+    line-height: 1.4;
+  }
   [data-map-only] #map .maplibregl-ctrl-bottom-left {
     left: 0;
   }
