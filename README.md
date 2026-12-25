@@ -20,6 +20,10 @@ You give it a start, an end, a departure time and the load. You get up to three 
 
 ![The checkpoints of Route A that are Moderate or worse. Mile 125 is open and says: wind 34.9 mph is Moderate](docs/checkpoint.jpg)
 
+"Ride along" puts the camera behind the truck. Here it takes Route A, the one the app advises against, so you can see what waits at Laramie. The higher the block, the worse the weather at that hour:
+
+![The camera follows the truck on Route A past red and yellow blocks of bad weather](docs/ride.gif)
+
 On a phone everything is one column, in the order you need it: the answer, the map with its slider, then the routes to compare. In the checkpoint table the wind, rain and snow move into the opened row, so nothing has to be scrolled sideways.
 
 ![Three phone screens: the recommendation, the map with the slider, and the route cards](docs/phone.jpg)
@@ -111,6 +115,8 @@ The API sends the risk of all 49 hours at once, one digit per hour and square, s
 
 The map can be switched to satellite photos or to dark colours. This only repaints the layers under the routes, so nothing is loaded again. Dark also turns the rest of the page dark, because a white panel next to a dark map would still dazzle at night. The dark colours are one block of variables in `frontend/src/index.css`, and the colours of the risks and the routes stay the same. The base map has no green, orange or red, because those colours mean weather risk here.
 
+In 3D the squares above Low stand up, one step higher for every risk level. The truck is made of boxes too (`map/truckModel.ts`), and the squares right around it stay flat, because otherwise the storm would hide it. The camera follows it with a small delay, so it turns softly, and lets go as soon as somebody drags the map. On the same laptop the ride runs at about 57 frames per second. Whoever asked their device for less motion gets jumps instead of a ride.
+
 The heatmap is made of squares because MapLibre's own heatmap layer shows how close together points are, not how bad they are. Ten calm points next to each other would glow more than one severe one.
 
 ## A better time to leave
@@ -123,7 +129,7 @@ The squares are coarser than the checkpoints. So a later start has to beat both 
 
 After the plan is on screen, the page asks the US National Weather Service for the warnings at up to 12 places on the chosen route, and shows those that are in force when the truck is there. They don't change the rating, because the brief defines that, but they can say more than it does: on December 25 the road out of Buffalo was Low by the table and under a Lake Effect Snow Warning. If the service doesn't answer, the plan stays as it is. Finding no warning is not a promise, so the page doesn't say "no warnings".
 
-For more than 8 hours of driving the app adds the 30 minute break of the US rules to the arrival, and for more than 11 hours the 10-hour rests too. That is for one driver who starts rested. The ratings use the drive without stops.
+For more than 8 hours of driving the app adds the 30 minute break of the US rules to the arrival, and for more than 11 hours the 10-hour rests too, with the mile where each one is due. "Print trip sheet" puts them on paper with every checkpoint, for the cab. That is for one driver who starts rested. The ratings use the drive without stops.
 
 ## Run it on your computer
 
@@ -230,7 +236,7 @@ Every field is checked twice: in the browser, so the driver sees the problem nex
 <details>
 <summary><b>Privacy</b>: what is sent where</summary>
 
-The TomTom key stays on the server. There are no accounts, no cookies and no tracking. The browser remembers the empty weight, the checkpoint distance and the map style, nothing else. A planned trip is also in the address of the page, after the `#`, so a reload, Back and Forward work and a link can be shared. Browsers don't send that part to any server. A trip that starts at "My location" is left out of the address. TomTom gets the search text and the two places, Open-Meteo and the National Weather Service get points along the routes, and OpenFreeMap sees which part of the map is open, as does the USGS when the satellite photos are on. The server log has no visitor addresses and no search texts.
+The TomTom key stays on the server. There are no accounts, no cookies and no tracking. The browser remembers the empty weight, the checkpoint distance and the map style, nothing else. A planned trip is also in the address of the page, after the `#`, so a reload, Back and Forward work and a link can be shared. Browsers don't send that part to any server. A trip that starts or ends at "My location" is left out of the address. TomTom gets the search text and the two places, Open-Meteo and the National Weather Service get points along the routes, and OpenFreeMap sees which part of the map is open, as does the USGS when the satellite photos are on. The server log has no visitor addresses and no search texts.
 
 </details>
 

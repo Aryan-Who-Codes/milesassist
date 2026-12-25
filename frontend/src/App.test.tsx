@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { RefObject } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,7 +10,9 @@ import { EXAMPLE_TRIP } from './lib/presets'
 import { readTripHash, tripHash } from './lib/tripLink'
 import { makePlan } from './test/plan'
 
-const { map } = vi.hoisted(() => ({ map: { setHour: vi.fn(), focusCheckpoint: vi.fn(), broken: false } }))
+const { map } = vi.hoisted(() => ({
+  map: { setHour: vi.fn(), focusCheckpoint: vi.fn(), startRide: vi.fn(), stopRide: vi.fn(), broken: false },
+}))
 
 vi.mock('./api/client', async (original) => ({ ...(await original<object>()), planTrip: vi.fn(), pingServer: vi.fn() }))
 vi.mock('./api/alerts', () => ({ fetchRoadAlerts: vi.fn().mockResolvedValue([]) }))
@@ -57,7 +59,7 @@ describe('planning a trip', () => {
 
     answer(makePlan())
     expect(await screen.findByRole('heading', { name: 'Take Route B' })).toBeTruthy()
-    expect(screen.getByText('Low weather risk the whole way.')).toBeTruthy()
+    expect(within(screen.getByLabelText('Recommendation')).getByText('Low weather risk the whole way.')).toBeTruthy()
     expect(screen.getByText(/Why: Route B has fewer Severe miles/)).toBeTruthy()
     const [first, second] = within(screen.getByLabelText('Route options')).getAllByRole('button')
     expect(first.textContent).toMatch(/Recommended.*Route B.*30 min slower/)
@@ -132,6 +134,20 @@ describe('planning a trip', () => {
     await user.click(await screen.findByRole('button', { name: 'Play the forecast' }))
     expect(map.setHour).toHaveBeenLastCalledWith(1, expect.any(Number))
     await user.click(screen.getByRole('button', { name: 'Pause the forecast' }))
+    expect(screen.getByRole('button', { name: 'Play the forecast' })).toBeTruthy()
+  })
+
+  it('rides along with the truck, and the map can end it', async () => {
+    vi.mocked(planTrip).mockResolvedValue(makePlan())
+    const user = await planExampleTrip()
+    await user.click(await screen.findByRole('button', { name: 'Ride along' }))
+    expect(map.setHour).toHaveBeenLastCalledWith(1, expect.any(Number))
+    expect(screen.getByRole('button', { name: 'Pause the forecast' })).toBeTruthy()
+    act(() => map.startRide.mock.lastCall![0]()) // the driver moved the map
+    expect(screen.getByRole('button', { name: 'Ride along' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Ride along' }))
+    await user.click(screen.getByRole('button', { name: 'End ride' }))
+    expect(map.stopRide).toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Play the forecast' })).toBeTruthy()
   })
 
@@ -220,6 +236,19 @@ describe('planning a trip', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     expect(screen.getByRole('button', { name: /^Departure, / }).textContent).toBe('Sun, Jan 10, 10:00 AM')
   })
+})
+
+it('swaps the origin and the destination', async () => {
+  const user = userEvent.setup()
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <App />
+    </QueryClientProvider>,
+  )
+  await user.click(screen.getByRole('button', { name: 'Use an example trip' }))
+  await user.click(screen.getByRole('button', { name: /^Swap with origin/ }))
+  expect(screen.getByLabelText<HTMLInputElement>('Origin').value).toBe('Salt Lake City, UT')
+  expect(screen.getByLabelText<HTMLInputElement>('Destination').value).toBe('Denver, CO')
 })
 
 describe('the browser history', () => {

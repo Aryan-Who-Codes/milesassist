@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  ArrowUpDown,
   Boxes,
   CalendarDays,
   Check,
@@ -42,6 +43,7 @@ export const ICONS = {
   calendar: CalendarDays,
   down: ChevronDown,
   next: ArrowRight,
+  swap: ArrowUpDown,
   edit: Pencil,
   flag: Flag,
   start: CircleDot,

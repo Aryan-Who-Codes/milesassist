@@ -26,7 +26,7 @@ export function RecommendationBanner({ plan }: { plan: Plan }) {
       {/* a longer drive needs a night's rest too, and gets a warning (lib/notes.ts) */}
       {breaks && !breaks.rests && !do_not_travel && (
         <p className="mt-1 text-[15px] leading-normal text-slate-700">
-          With the 30 min break that US rules ask for after 8 hours of driving, you arrive{' '}
+          US rules ask for a 30 min break after 8 hours of driving, so by mile {Math.floor(breaks.stops[0].mile)}. With it you arrive{' '}
           {formatTime(breaks.arrival, plan.destination.timezone)}.
         </p>
       )}

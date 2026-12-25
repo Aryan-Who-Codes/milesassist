@@ -8,10 +8,10 @@ const DEPARTURE = /^20\d\d-\d\d-\d\dT\d\d:\d\d$/
 
 /**
  * The trip as the part of the address after "#", so it survives a reload and can be shared. Browsers don't send that part to a
- * server, so no trip ends up in a log. Null when the trip starts at the driver's own position: that is nobody else's business.
+ * server, so no trip ends up in a log. Null when the trip starts or ends at the driver's own position: that is nobody else's business.
  */
 export function tripHash({ origin, destination, departure, load, emptyWeight, interval }: TripFormValues): string | null {
-  if (!origin || !destination || origin.title === MY_LOCATION) return null
+  if (!origin || !destination || [origin.title, destination.title].includes(MY_LOCATION)) return null
   const place = ({ title, lat, lon, timezone }: Place) => `${title}@${lat},${lon}@${timezone}`
   const params = new URLSearchParams({
     from: place(origin),

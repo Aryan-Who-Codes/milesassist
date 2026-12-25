@@ -25,10 +25,11 @@ export function planNotes(plan: Plan, trip?: PlanRequest): string[] {
 
   const breaks = requiredBreaks(best)
   if (breaks?.rests) {
+    const firstRest = Math.floor(breaks.stops.find(({ kind }) => kind === 'rest')!.mile)
     const rests = breaks.rests === 1 ? 'the 10-hour rest' : `the ${breaks.rests} rests of 10 hours`
     notes.push(
       `This is more than 11 hours of driving. With ${rests} and the 30 min breaks that US rules ask for, one driver arrives ` +
-        `${formatTime(breaks.arrival, plan.destination.timezone)}. The ratings leave out these stops, so the weather after them can be different.`,
+        `${formatTime(breaks.arrival, plan.destination.timezone)}. The first rest is due by mile ${firstRest.toLocaleString('en-US')}. The ratings leave out these stops, so the weather after them can be different.`,
     )
   }
 

@@ -11,6 +11,7 @@ import { RouteCard } from './components/RouteCard'
 import { RouteStrip } from './components/RouteStrip'
 import { HeatmapSkeleton, MapSkeleton, RoutesSkeleton, TipSkeleton } from './components/Skeletons'
 import { TripForm } from './components/TripForm'
+import { TripSheet } from './components/TripSheet'
 import { TripSummary } from './components/TripSummary'
 import { useOnline } from './hooks/useOnline'
 import { useServerWake } from './hooks/useServerWake'
@@ -77,7 +78,8 @@ export default function App() {
 
   return (
     <div className="min-h-dvh bg-white text-ink">
-      <main className="grid grid-cols-[minmax(0,1fr)] lg:h-dvh lg:grid-cols-[27.5rem_minmax(0,1fr)] lg:overflow-hidden">
+      {plan && route && trip && <TripSheet plan={plan} route={route} trip={trip} />}
+      <main className="grid print:hidden grid-cols-[minmax(0,1fr)] lg:h-dvh lg:grid-cols-[27.5rem_minmax(0,1fr)] lg:overflow-hidden">
         {/* One scrolling panel on large screens. Its right padding is smaller, because the 8px scrollbar makes up the rest. On phones it dissolves, so the map can sit between its two halves. */}
         <div
           ref={panelRef}

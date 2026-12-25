@@ -19,11 +19,12 @@ import {
 import type { Feature, FeatureCollection, GeoJsonProperties, Geometry } from 'geojson'
 import type { Checkpoint, Plan, Route } from '../api/types'
 import { formatSliderTime, formatTime, formatWind } from '../lib/format'
-import { tagPosition, truckPose } from '../lib/geo'
+import { tagPosition, type TruckPose, truckPose } from '../lib/geo'
 import { CAUSES, RISK_BY_KEY, RISK_LEVELS, type RiskMeta, routeColor, routeShades } from '../lib/risk'
 import type { MapMode } from '../lib/mapMode'
 import { isLargeScreen } from '../lib/screen'
 import { HeatmapTimeline, UNKNOWN } from '../lib/timeline'
+import { truckModel } from './truckModel'
 
 setWorkerUrl(workerUrl) // MapLibre's worker is a separate file, and Vite decides where it ends up
 
@@ -67,7 +68,13 @@ const US_ZOOM = 3.6
 const TRANSPARENT = 'rgba(0,0,0,0)'
 const TAP_SLOP_PX = 8 // fingers are wider than a route line
 const GLIDE_MS = 500
-const SOURCES = ['heatmap', 'routes', 'driven', 'checkpoints', 'letters']
+const TILT = 50 // degrees, for the 3D map
+const TOWER_SHARE = 0.35 // how high a tower gets per risk level, as a share of its width
+const OPENING = 1.15 // squares this near the truck, counted in squares, stay flat, or they would hide it
+const TRUCK_PX = { from: 5.5, small: 11, to: 7.4, big: 21 } // its width on screen, between these two zooms
+const RIDE = { zoom: 7.4, pitch: 60 }
+const RIDE_LAG_MS = 450 // the camera follows the truck softly, like a car on a long rope
+const SOURCES = ['heatmap', 'towers', 'truck', 'routes', 'driven', 'checkpoints', 'letters']
 
 const animationMs = (ms: number) => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms)
 
@@ -150,6 +157,11 @@ export class MapController {
   private hour = 0
   private truckHour = 0 // runs after `hour`, see glideTruck()
   private frame = 0
+  private pose: TruckPose | null = null
+  private opened = '' // the squares that are flat because the truck is there
+  private tilted = false
+  private rideFrame = 0
+  private onRideEnd: (() => void) | null = null // set while the camera rides along
   private routeId = ''
   private labels: Marker[] = [] // Start, End and one name tag per route
   private truck = new Marker({ element: truckElement(), rotationAlignment: 'map' })
@@ -199,11 +211,13 @@ export class MapController {
     this.truckHour = 0
     cancelAnimationFrame(this.frame)
     this.timeline = plan.heatmap && new HeatmapTimeline(plan.heatmap)
+    this.stopRide()
     this.source('heatmap').setData(cellSquares(plan))
     this.source('routes').setData(routeLines(plan))
     this.source('checkpoints').setData(checkpointDots(plan))
     this.source('letters').setData(checkpointDots(plan))
     this.paintCells()
+    this.drawTowers()
     this.placeLabels(plan)
     if (plan.heatmap) this.truck.setLngLat([plan.origin.lon, plan.origin.lat]).addTo(this.map)
     this.showRoute(this.routeId || plan.routes[0].id)
@@ -216,6 +230,7 @@ export class MapController {
     this.timeline = null
     this.routeId = ''
     if (this.destroyed || !this.layersAdded) return
+    this.stopRide()
     this.popup.remove()
     this.cellTip.remove()
     this.truck.remove()
@@ -238,6 +253,7 @@ export class MapController {
     const cells = this.timeline.changedCells(this.hour, hour)
     this.hour = hour
     this.paintCells(cells)
+    if (cells.length) this.drawTowers()
     this.glideTruck(animationMs(glideMs))
     this.cellTip.remove() // it showed the previous hour
   }
@@ -246,6 +262,7 @@ export class MapController {
     const route = this.plan?.routes.find((r) => r.id === routeId)
     const checkpoint = route?.checkpoints[index]
     if (!route || !checkpoint) return
+    this.stopRide()
     const center: LngLatLike = [checkpoint.lon, checkpoint.lat]
     this.selectRoute(routeId)
     this.map.easeTo({ center, zoom: Math.max(this.map.getZoom(), 7.5), duration: animationMs(600) })
@@ -254,6 +271,7 @@ export class MapController {
 
   /** Undoes any dragging and zooming. Without a plan it goes back to the whole country. */
   private showWholeTrip(): void {
+    this.stopRide()
     this.popup.remove()
     if (this.plan) this.fitToRoutes(this.plan)
   }
@@ -262,7 +280,115 @@ export class MapController {
     this.destroyed = true
     clearTimeout(this.styleTimer)
     cancelAnimationFrame(this.frame)
+    cancelAnimationFrame(this.rideFrame)
     this.map.remove()
+  }
+
+  /** Tilts the map, and the squares above Low stand up as towers. */
+  setTilt(tilted: boolean): void {
+    if (this.destroyed || tilted === this.tilted) return
+    this.tilted = tilted
+    if (!this.layersAdded) return
+    this.stopRide()
+    this.showSolids()
+    if (this.plan) this.fitToRoutes(this.plan)
+  }
+
+  /** The camera drives behind the truck until `stopRide()`, or until the driver moves the map. */
+  startRide(onEnd: () => void): void {
+    if (this.destroyed || !this.pose) return
+    this.popup.remove()
+    this.cellTip.remove()
+    this.onRideEnd = onEnd
+    this.map.getContainer().classList.add('riding') // the name tags would cover the truck
+    this.showSolids()
+    this.map.stop()
+    if (isLargeScreen()) this.map.setPadding({ top: 0, left: 0, right: 0, bottom: 200 }) // above the slider panel
+    let before = performance.now()
+    const follow = (now: number) => {
+      const { map, pose } = this
+      if (!this.onRideEnd || !pose) return
+      const share = animationMs(1) ? 1 - Math.exp((before - now) / RIDE_LAG_MS) : 1
+      before = now
+      const towards = (from: number, to: number) => from + (to - from) * share
+      const { lng, lat } = map.getCenter()
+      const turn = ((pose.heading - map.getBearing() + 540) % 360) - 180 // the short way round
+      map.jumpTo({
+        center: [towards(lng, pose.position[0]), towards(lat, pose.position[1])],
+        zoom: towards(map.getZoom(), RIDE.zoom),
+        pitch: towards(map.getPitch(), RIDE.pitch),
+        bearing: map.getBearing() + turn * share,
+      })
+      this.rideFrame = requestAnimationFrame(follow)
+    }
+    this.rideFrame = requestAnimationFrame(follow)
+  }
+
+  /** Ends the ride and shows the whole trip again, or stays where the driver moved the map to. */
+  stopRide(stay = false): void {
+    const onEnd = this.onRideEnd
+    if (!onEnd) return
+    this.onRideEnd = null
+    cancelAnimationFrame(this.rideFrame)
+    this.map.setPadding({ top: 0, left: 0, right: 0, bottom: 0 })
+    this.showSolids()
+    this.map.getContainer().classList.remove('riding')
+    // after the driver's own movement, which would cancel this one
+    if (stay)
+      this.map.once(
+        'moveend',
+        () => !this.onRideEnd && this.map.easeTo({ pitch: this.tilted ? TILT : 0, bearing: 0, duration: animationMs(400) }),
+      )
+    else if (this.plan) this.fitToRoutes(this.plan)
+    onEnd()
+  }
+
+  private get is3D(): boolean {
+    return this.tilted || this.onRideEnd !== null
+  }
+
+  /** Swaps the flat truck and squares for the standing ones, or back. */
+  private showSolids(): void {
+    const visibility = this.is3D ? 'visible' : 'none'
+    this.map.setLayoutProperty('towers', 'visibility', visibility)
+    this.map.setLayoutProperty('truck-solid', 'visibility', visibility)
+    this.truck.getElement().style.visibility = this.is3D ? 'hidden' : ''
+    this.drawTowers()
+    this.drawTruck()
+  }
+
+  /** Only the squares above Low stand up. As high as they are wide, so they look the same on a short and on a long trip. */
+  private drawTowers(): void {
+    const { plan, timeline } = this
+    if (!this.is3D || !plan?.heatmap || !timeline) return
+    const step = plan.heatmap.cell_degrees * 111_000 * TOWER_SHARE
+    const opened = new Set(this.squaresAroundTruck())
+    this.opened = [...opened].join()
+    const risky = cellSquares(plan).features.flatMap((square, cell) => {
+      const level = timeline.get(cell, this.hour)
+      return level > 0 && !opened.has(cell) ? [{ ...square, properties: { level, top: level * step } }] : []
+    })
+    this.source('towers').setData(collection(risky))
+  }
+
+  private squaresAroundTruck(): number[] {
+    const { plan, pose } = this
+    if (!plan?.heatmap || !pose) return []
+    const { cells, cell_degrees } = plan.heatmap
+    const [lon, lat] = pose.position
+    return cells.flatMap((cell, i) => (Math.hypot(cell.lon - lon, cell.lat - lat) < OPENING * cell_degrees ? [i] : []))
+  }
+
+  /** The truck keeps its size on screen, so in metres it shrinks when the map comes closer. */
+  private drawTruck(): void {
+    if (!this.is3D || !this.pose) return
+    const { position, heading, risk } = this.pose
+    if (this.squaresAroundTruck().join() !== this.opened) this.drawTowers()
+    const zoom = this.map.getZoom()
+    const { from, small, to, big } = TRUCK_PX
+    const pixels = small + (big - small) * Math.min(1, Math.max(0, (zoom - from) / (to - from)))
+    const metresPerPixel = (78_271.5 * Math.cos((position[1] * Math.PI) / 180)) / 2 ** zoom
+    this.source('truck').setData(collection(truckModel(position, heading, pixels * metresPerPixel, RISK_BY_KEY[risk].color)))
   }
 
   private source(name: string): GeoJSONSource {
@@ -360,6 +486,18 @@ export class MapController {
     // The road behind the truck gets a white lane line.
     map.addLayer({ id: 'driven', type: 'line', source: 'driven', layout: round, paint: { 'line-color': '#ffffff', 'line-width': 2.5 } })
 
+    const solid = { type: 'fill-extrusion', layout: { visibility: 'none' } } as const
+    map.addLayer({
+      ...solid,
+      id: 'towers',
+      source: 'towers',
+      paint: {
+        'fill-extrusion-color': colorByLevel(['get', 'level'], (risk) => risk.heat),
+        'fill-extrusion-height': ['get', 'top'],
+        'fill-extrusion-opacity': 0.66,
+      },
+    })
+
     // Small dots on the other routes, bigger lettered ones on the selected route.
     const dotColor = colorByLevel(['get', 'level'], (risk) => risk.color)
     map.addLayer({
@@ -413,6 +551,17 @@ export class MapController {
       paint: { 'text-color': colorByLevel(['get', 'level'], (risk) => risk.ink) },
     })
 
+    map.addLayer({
+      ...solid,
+      id: 'truck-solid',
+      source: 'truck',
+      paint: {
+        'fill-extrusion-color': ['get', 'color'],
+        'fill-extrusion-base': ['get', 'base'],
+        'fill-extrusion-height': ['get', 'top'],
+      },
+    })
+
     this.layersAdded = true
     this.addEvents()
   }
@@ -423,6 +572,10 @@ export class MapController {
       map.on('mouseenter', layer, () => (map.getCanvas().style.cursor = 'pointer'))
       map.on('mouseleave', layer, () => (map.getCanvas().style.cursor = ''))
     }
+    map.on('zoom', () => this.drawTruck())
+    // The camera belongs to the driver again as soon as they move the map.
+    map.on('dragstart', () => this.stopRide(true))
+    map.on('wheel', () => this.stopRide(true))
     map.on('mousemove', 'cells', (e) => this.showCellTip(e.lngLat, Number(e.features?.[0]?.id)))
     map.on('mouseleave', 'cells', () => this.cellTip.remove())
 
@@ -488,9 +641,11 @@ export class MapController {
   private moveTruck(): void {
     const route = this.plan?.routes.find((r) => r.id === this.routeId)
     if (!this.plan?.heatmap || !route) return
-    const { position, heading, driven, risk } = truckPose(route, this.plan.departure_utc, this.truckHour)
+    this.pose = truckPose(route, this.plan.departure_utc, this.truckHour)
+    const { position, heading, driven, risk } = this.pose
     this.truck.setLngLat(position).setRotation(heading)
     this.truck.getElement().style.setProperty('--risk', RISK_BY_KEY[risk].color)
+    this.drawTruck()
     this.source('driven').setData(feature({ type: 'LineString', coordinates: driven }, {}))
   }
 
@@ -538,6 +693,8 @@ export class MapController {
     this.map.fitBounds(bounds, {
       padding: { top: 80, left: 60, right: 70, bottom: isLargeScreen() ? 270 : 40 }, // room for the slider panel
       maxZoom: 11,
+      pitch: this.tilted ? TILT : 0,
+      bearing: 0,
       duration: animationMs(900),
     })
   }

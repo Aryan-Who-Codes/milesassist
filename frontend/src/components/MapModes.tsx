@@ -22,12 +22,7 @@ export function MapModes({ mode, onPick }: { mode: MapMode; onPick: (mode: MapMo
   }
 
   return (
-    <div
-      ref={rootRef}
-      role="presentation"
-      className="absolute top-2.5 right-[52px] z-10 pointer-coarse:right-16"
-      onKeyDown={(e) => e.key === 'Escape' && open && close()}
-    >
+    <div ref={rootRef} role="presentation" className="relative" onKeyDown={(e) => e.key === 'Escape' && open && close()}>
       <button
         ref={buttonRef}
         type="button"

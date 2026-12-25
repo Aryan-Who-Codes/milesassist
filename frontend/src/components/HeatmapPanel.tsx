@@ -9,6 +9,7 @@ import { Icon } from './Icon'
 import { RiskSwatch } from './RiskLabels'
 
 const DRIVING_STEP_MS = 750 // one hour on the road, slow enough to follow the truck
+const RIDING_STEP_MS = 3000 // from close by, the same speed would be a blur
 const PARKED_STEP_MS = 250 // after the arrival only the weather changes
 const TICKS = [0, 12, 24, 36, 48]
 /** The middle of the thumb, which is 24 px wide, at that hour. */
@@ -44,6 +45,7 @@ export function HeatmapPanel({ plan, heatmap, route, controllerRef }: Props) {
   const id = useId()
   const [hour, setHour] = useState(0)
   const [playing, setPlaying] = useState(false)
+  const [riding, setRiding] = useState(false)
   const hourRef = useRef(0)
   const arrival = route.duration_seconds / 3600
   const arrives = arrival <= heatmap.hours // long trips end after the forecast map
@@ -62,7 +64,12 @@ export function HeatmapPanel({ plan, heatmap, route, controllerRef }: Props) {
     let timer = 0
     const step = () => {
       const hour = hourRef.current
-      const ms = hour < arrival ? DRIVING_STEP_MS : PARKED_STEP_MS
+      if (riding && hour >= arrival) {
+        setPlaying(false)
+        controllerRef.current?.stopRide()
+        return
+      }
+      const ms = hour >= arrival ? PARKED_STEP_MS : riding ? RIDING_STEP_MS : DRIVING_STEP_MS
       if (hour >= heatmap.hours)
         show(0, 0) // starts over without driving back
       else show(hour + 1, ms)
@@ -70,7 +77,19 @@ export function HeatmapPanel({ plan, heatmap, route, controllerRef }: Props) {
     }
     step()
     return () => clearTimeout(timer)
-  }, [playing, show, arrival, heatmap.hours])
+  }, [playing, riding, show, arrival, heatmap.hours, controllerRef])
+
+  function toggleRide() {
+    if (riding) {
+      controllerRef.current?.stopRide()
+      setPlaying(false)
+      return
+    }
+    if (hourRef.current >= arrival) show(0, 0) // the ride is over, so it starts again
+    controllerRef.current?.startRide(() => setRiding(false))
+    setRiding(true)
+    setPlaying(true)
+  }
 
   const levels = useMemo(() => worstByHour(heatmap), [heatmap])
   const worst = RISK_LEVELS[levels[hour]]
@@ -128,7 +147,20 @@ export function HeatmapPanel({ plan, heatmap, route, controllerRef }: Props) {
         ))}
       </ul>
 
-      <h2 className="skeleton-skip mt-3 text-sm leading-tight font-bold sm:col-span-2">Worst weather around your routes, hour by hour</h2>
+      <div className="skeleton-skip mt-1.5 flex items-center justify-between gap-3 sm:col-span-2">
+        <h2 className="text-sm leading-tight font-bold">Worst weather around your routes, hour by hour</h2>
+        <button
+          type="button"
+          aria-pressed={riding}
+          onClick={toggleRide}
+          className={`flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 pt-0.5 text-sm font-bold pointer-coarse:min-h-11 ${
+            riding ? 'bg-ink text-white' : 'bg-slate-100 hover:bg-slate-200'
+          }`}
+        >
+          <Icon name="van" className="-mt-0.5 h-[18px] w-[18px]" />
+          {riding ? 'End ride' : 'Ride along'}
+        </button>
+      </div>
       {/* One bar per hour, higher and darker when the weather is worse. The slider lies over them. */}
       <div className="relative mt-1.5 h-19 sm:col-span-2">
         <div className="absolute inset-x-3 top-4 bottom-3.5 border-b border-slate-300" aria-hidden="true">

@@ -3,6 +3,8 @@ import type { PlanRequest } from '../api/types'
 import { formatPounds, formatTyped } from '../lib/format'
 import { Icon } from './Icon'
 
+const LINK = 'font-medium text-blue-800 underline-offset-2 hover:underline pointer-coarse:min-h-11'
+
 /** The folded form: what was asked for, and a way back to change it or to stop the search. */
 export function TripSummary({ trip, onEdit, onCancel }: { trip: PlanRequest; onEdit: () => void; onCancel?: () => void }) {
   return (
@@ -15,7 +17,14 @@ export function TripSummary({ trip, onEdit, onCancel }: { trip: PlanRequest; onE
           <span>{formatTyped(trip.departure)}</span>
           <span>{formatPounds(trip.load_lb)}</span>
           <span>every {trip.interval_miles} mi</span>
+        </p>
+        <p className="mt-1 flex gap-x-4 text-sm empty:hidden">
           {!onCancel && location.hash && <CopyLink />}
+          {!onCancel && (
+            <button type="button" onClick={() => window.print()} className={LINK}>
+              Print trip sheet
+            </button>
+          )}
         </p>
       </div>
       <button
@@ -44,7 +53,7 @@ function CopyLink() {
       () => setAnswer('Copy it from the address bar'),
     )
   return (
-    <button type="button" onClick={copy} className="font-medium text-blue-800 underline-offset-2 hover:underline pointer-coarse:min-h-11">
+    <button type="button" onClick={copy} className={LINK}>
       <span aria-live="polite">{answer || 'Copy link'}</span>
     </button>
   )

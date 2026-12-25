@@ -33,7 +33,8 @@ function bearing([lon1, lat1]: Point, [lon2, lat2]: Point): number {
   return (Math.atan2((lon2 - lon1) * squeeze, lat2 - lat1) * 180) / Math.PI
 }
 
-function mileAt({ checkpoints, distance_miles }: Route, now: number): number {
+/** How far the truck is at that moment (ms), when it drives without stops. */
+export function mileAt({ checkpoints, distance_miles }: Route, now: number): number {
   const next = checkpoints.findIndex((c) => Date.parse(c.eta_utc) > now)
   if (next === -1) return distance_miles // it has arrived and stays there
   if (next === 0) return 0

@@ -16,6 +16,7 @@ interface Props {
 function TripMap({ plan, routeId, controllerRef, onRouteClick, onCheckpointClick }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [mode, setMode] = useState(loadMapMode)
+  const [tilted, setTilted] = useState(false)
   const callbacks = useRef({ onRouteClick, onCheckpointClick })
   useEffect(() => {
     callbacks.current = { onRouteClick, onCheckpointClick }
@@ -47,10 +48,27 @@ function TripMap({ plan, routeId, controllerRef, onRouteClick, onCheckpointClick
     applyMapMode(mode)
   }, [mode, controllerRef])
 
+  useEffect(() => controllerRef.current?.setTilt(tilted), [tilted, controllerRef])
+
   return (
     <div className="relative h-full w-full">
       <div ref={containerRef} id="map" className="h-full w-full" />
-      <MapModes mode={mode} onPick={setMode} />
+      <div className="absolute top-2.5 right-[52px] z-10 flex gap-2.5 pointer-coarse:right-16">
+        {plan?.heatmap && (
+          <button
+            type="button"
+            aria-pressed={tilted}
+            aria-label="3D map"
+            onClick={() => setTilted(!tilted)}
+            className={`h-[31px] rounded px-2.5 pt-0.5 text-sm font-bold shadow-[0_0_0_2px_rgb(0_0_0/0.1)] pointer-coarse:h-11 ${
+              tilted ? 'bg-ink text-white' : 'on-map bg-white hover:bg-slate-100'
+            }`}
+          >
+            3D
+          </button>
+        )}
+        <MapModes mode={mode} onPick={setMode} />
+      </div>
     </div>
   )
 }

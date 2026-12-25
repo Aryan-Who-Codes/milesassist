@@ -488,7 +488,8 @@ input:focus-visible {
 #map .maplibregl-popup-close-button:hover {
   background: var(--color-slate-200);
 }
-.checkpoint-open .route-tag {
+.checkpoint-open .route-tag,
+.riding .route-tag {
   visibility: hidden;
 }
 
@@ -590,5 +591,20 @@ input:focus-visible {
   * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+.trip-sheet {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  .trip-sheet {
+    display: block;
+    color: #000;
+    font-size: 13px;
+    line-height: 1.45;
   }
 }

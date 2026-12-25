@@ -195,6 +195,18 @@ export function TripForm({ serverError, values = null, onSubmit, onClose }: Prop
           onChange={(destination) => update({ destination })}
           error={errors.destination}
           end
+          action={
+            (state.origin || state.destination) && (
+              <button
+                type="button"
+                onClick={() => update({ origin: state.destination, destination: state.origin })}
+                className="flex min-h-8 items-center gap-1.5 text-sm font-medium text-blue-800 underline-offset-2 hover:underline pointer-coarse:min-h-11"
+              >
+                <Icon name="swap" className="-mt-0.5 h-4 w-4" />
+                Swap with origin
+              </button>
+            )
+          }
         />
         <DepartureField
           value={trip.departure}
