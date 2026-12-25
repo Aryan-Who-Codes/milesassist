@@ -30,7 +30,7 @@ Every rating can be opened, down to the number behind it and the rule that decid
 
 On a phone everything is one column, in the order you need it: the answer, the map with its slider, then the routes to compare. In the checkpoint table the wind, rain and snow move into the opened row, so nothing has to be scrolled sideways.
 
-![Three phone screens: the recommendation, the map with the slider, and the route cards](docs/phone.jpg)
+![Two phones. One says: take Route B, and why. The other rides along with a truck past a block of Severe weather, in dark colours](docs/phone.jpg)
 
 And because trucks also drive at night:
 
