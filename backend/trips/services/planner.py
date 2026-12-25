@@ -124,6 +124,7 @@ def _route_json(route: RouteOption, risk: RouteRisk, checkpoints: list, trip: Tr
     drawn = simplify(route.line, DRAWING_TOLERANCE_M)
     return {
         "extra": route.extra,
+        "abroad": list(route.abroad),
         "distance_miles": round(route.distance_m / M_PER_MILE, 1),
         "duration_seconds": route.duration_s,
         "duration_label": format_duration(route.duration_s),

@@ -53,6 +53,16 @@ def test_a_difference_too_small_for_two_decimals_still_counts_and_is_shown():
     assert result.reason == "Route A has a lower average risk (0.001) than Route B (0.001 more)."
 
 
+def test_a_longer_route_that_wins_with_the_same_risky_miles_says_so():
+    # Buffalo to Detroit on December 25: the same windy start on every road
+    result = recommend([score("A", 4.9, low=251, moderate=12.5), score("B", 5.9, low=352, moderate=12.5)])
+    assert result.order == [1, 0]   # the rule of the assessment
+    assert result.reason == (
+        "Route B has a lower average risk (0.03) than Route A (0.02 more). "
+        "The risky miles are the same, the average is only lower because Route B is longer."
+    )
+
+
 def test_noise_from_adding_decimals_is_a_tie():
     # 0.1 + 0.2 is 0.30000000000000004 for a computer
     assert recommend([score("A", 12, low=9, high=0.3), score("B", 10, low=9, high=0.1 + 0.2)]).order == [1, 0]

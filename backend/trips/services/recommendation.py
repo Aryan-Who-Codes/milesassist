@@ -91,15 +91,23 @@ def _all_low(losers: list[RouteScore]) -> str:
     return f"is Low all the way, unlike {_join(than)}"
 
 
+def _same_risky_miles(a: RouteScore, b: RouteScore) -> bool:
+    return all(_round(a.risk.miles[risk], 1) == _round(b.risk.miles[risk], 1) for risk in Risk if risk > Risk.LOW)
+
+
 def _why(winner: RouteScore, others: list[RouteScore], do_not_travel: bool) -> str:
     """Says where each of the other routes lost. `others` is sorted, best first."""
-    parts, left = [], others
+    parts, left, diluted = [], others, ""
     for step in WEATHER_STEPS:
         losers = sorted((route for route in left if step.value(route) > step.value(winner)), key=step.value)
         left = [route for route in left if route not in losers]
         if losers:
             all_low = step is AVERAGE and step.value(winner) == 0
             parts.append(_all_low(losers) if all_low else _less_risk(step, winner, losers))
+
+            if step is AVERAGE and not all_low and all(_same_risky_miles(winner, route) for route in losers):
+                # The rule still decides, but a driver should know that the longer road is not a calmer one.
+                diluted = f" The risky miles are the same, the average is only lower because {winner.label} is longer."
 
     slower = [route for route in left if route.duration_s > winner.duration_s]
     if slower and parts and AVERAGE.value(winner) == 0:
@@ -113,7 +121,7 @@ def _why(winner: RouteScore, others: list[RouteScore], do_not_travel: bool) -> s
         tie = "has the same weather risk but is faster" if do_not_travel else "is equally safe but faster"
         against = _join([f"{format_duration(route.duration_s)} on {route.label}" for route in slower])
         parts.append(f"{tie} ({format_duration(winner.duration_s)}, against {against})")
-    return f"{winner.label} {_join(parts)}." if parts else "The routes are equal on weather and time."
+    return f"{winner.label} {_join(parts)}.{diluted}" if parts else "The routes are equal on weather and time."
 
 
 def recommend(routes: list[RouteScore]) -> Recommendation:

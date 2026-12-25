@@ -26,6 +26,7 @@ SIDE_SHARE = 0.15                 # how far beside the route, as a share of its 
 SIDE_MIN_M, SIDE_MAX_M = 2_000, 80_000
 MAX_DOUBLED_BACK_M = 5_000        # an extra route that goes into a dead end and out again is not a real choice
 LB_TO_KG = 0.45359237
+ABROAD = {"CAN": "Canada", "MEX": "Mexico"}   # both ends of a trip are in the US, but the fastest road may not stay there
 # Many fleets limit their trucks to 65-70 mph. Without a top speed TomTom lets one average 72 mph for 1,100 miles, and a truck
 # that arrives too early also gets the weather of the wrong hour.
 TOP_SPEED_KMH = 109   # 68 mph
@@ -43,6 +44,7 @@ class RouteOption:
     distance_m: float
     duration_s: float
     extra: bool = False         # true if TomTom didn't suggest it and we searched for it
+    abroad: tuple[str, ...] = ()   # the other countries it goes through
 
 
 @dataclass(frozen=True)
@@ -55,6 +57,11 @@ def lb_to_kg(pounds: float) -> int:
     return round(pounds * LB_TO_KG)
 
 
+def _abroad(sections: list[dict]) -> tuple[str, ...]:
+    codes = {section.get("countryCode") for section in sections}
+    return tuple(name for code, name in ABROAD.items() if code in codes)
+
+
 def _to_route(raw: dict, extra: bool) -> RouteOption:
     try:
         return RouteOption(
@@ -63,6 +70,7 @@ def _to_route(raw: dict, extra: bool) -> RouteOption:
             distance_m=raw["summary"]["lengthInMeters"],
             duration_s=raw["summary"]["travelTimeInSeconds"],
             extra=extra,
+            abroad=_abroad(raw.get("sections", [])),
         )
     except (KeyError, TypeError):
         raise UpstreamError(f"The {SERVICE} sent a route without the detail we need.") from None
@@ -89,6 +97,7 @@ def _ask(stops, depart_at, weight_kg, *, alternatives=0, route_type="fastest", e
         "maxAlternatives": alternatives,
         "departAt": f"{depart_at.astimezone(UTC):%Y-%m-%dT%H:%M:%SZ}",
         "extendedRouteRepresentation": ["distance", "travelTime"],   # gives `progress`
+        "sectionType": "country",
     }
     if weight_kg:
         params["vehicleWeight"] = weight_kg

@@ -45,10 +45,19 @@ def test_three_routes(web):
     assert "/40.000000,-90.000000:41.450000,-90.000000/json" in web.calls[0].request.url
     assert query(web.calls[0].request) == {
         "key": "test-key-123", "travelMode": "truck", "vehicleCommercial": "true", "vehicleMaxSpeed": "109",
-        "routeType": "fastest", "maxAlternatives": "2",
+        "routeType": "fastest", "maxAlternatives": "2", "sectionType": "country",
         "departAt": "2027-01-10T14:00:00Z", "extendedRouteRepresentation": ["distance", "travelTime"],
         "vehicleWeight": "20000",
     }
+
+
+def test_a_route_through_another_country_says_so(web):
+    # Buffalo to Detroit: the fastest road goes through Canada
+    answer = tomtom_answer(MAIN, WEST, EAST)
+    answer["routes"][0]["sections"] = [{"sectionType": "COUNTRY", "countryCode": code} for code in ("USA", "CAN", "USA")]
+    answer["routes"][1]["sections"] = [{"sectionType": "COUNTRY", "countryCode": "USA"}]
+    web.get(TOMTOM_ROUTES, json=answer)
+    assert [r.abroad for r in fetch().routes] == [("Canada",), (), ()]
 
 
 def test_no_weight_is_sent_unless_we_know_it(web):
