@@ -1,7 +1,7 @@
 import { type MouseEvent, useState } from 'react'
 import type { Checkpoint, Plan, Route } from '../api/types'
 import { formatClock, formatMiles } from '../lib/format'
-import { RISK_BY_KEY } from '../lib/risk'
+import { RISK_BY_KEY, riskColor } from '../lib/risk'
 import { Icon } from './Icon'
 
 const MODERATE_WIND_MPH = 25 // drawn as a line, so a calm route also looks calm
@@ -101,7 +101,7 @@ export function RouteStrip({ plan, route, selected, onSelect }: Props) {
               style={{
                 flexGrow: c.to_mile - c.from_mile,
                 height: `${Math.max(4, (c.wind_mph / scale) * 100)}%`,
-                background: c.risk === 'low' ? 'var(--color-low-bar)' : RISK_BY_KEY[c.risk].color,
+                background: c.risk === 'low' ? 'var(--color-low-bar)' : riskColor(RISK_BY_KEY[c.risk]),
                 opacity: active === null || active === i ? 1 : 0.45,
               }}
             />

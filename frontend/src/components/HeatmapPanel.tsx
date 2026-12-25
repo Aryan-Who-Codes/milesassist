@@ -3,7 +3,7 @@ import type { Heatmap, Plan, Route } from '../api/types'
 import type { MapController } from '../map/MapController'
 import { formatSliderTime, formatTick } from '../lib/format'
 import { truckPose, truckRisk } from '../lib/geo'
-import { RISK_BY_KEY, RISK_LEVELS, type RiskMeta } from '../lib/risk'
+import { RISK_BY_KEY, RISK_LEVELS, riskHeat, type RiskMeta } from '../lib/risk'
 import { lightAt } from '../lib/sun'
 import { worstByHour } from '../lib/timeline'
 import { Icon } from './Icon'
@@ -36,7 +36,7 @@ function Answer({ name, children }: { name: string; children: ReactNode }) {
 
 const RiskName = ({ risk }: { risk: RiskMeta }) => (
   <>
-    <RiskSwatch risk={risk} color={risk.heat} />
+    <RiskSwatch risk={risk} heat />
     <span>{risk.label}</span>
   </>
 )
@@ -163,7 +163,7 @@ export function HeatmapPanel({ plan, heatmap, route, controllerRef }: Props) {
                 left: `${(i / heatmap.hours) * 100}%`,
                 width: `${72 / heatmap.hours}%`,
                 height: `${BAR_HEIGHTS[level] ?? 30}%`,
-                background: RISK_LEVELS[level]?.heat ?? 'var(--color-slate-200)',
+                background: RISK_LEVELS[level] ? riskHeat(RISK_LEVELS[level]) : 'var(--color-slate-200)',
               }}
             />
           ))}
@@ -218,7 +218,7 @@ export function HeatmapPanel({ plan, heatmap, route, controllerRef }: Props) {
         <ul aria-label="Legend" className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-ink">
           {RISK_LEVELS.map((risk) => (
             <li key={risk.key} className="flex items-center gap-1.5">
-              <RiskSwatch risk={risk} color={risk.heat} />
+              <RiskSwatch risk={risk} heat />
               <span>{risk.label}</span>
             </li>
           ))}

@@ -43,13 +43,13 @@ const MAP_TINTS = {
 }
 /** The dark map is the same map in other colours, so it needs no second download. The first match counts. */
 const DARK_TINTS: [RegExp, string][] = [
-  [/^background|pier/, '#232326'],
-  [/^water/, '#16171a'],
-  [/^(park|landcover)/, '#27272a'],
-  [/^(landuse|building|aeroway)/, '#2c2c30'],
-  [/^highway_(major|motorway)/, '#55555d'],
-  [/^boundary/, '#85858e'],
-  [/./, '#38383e'],
+  [/^background|pier/, '#2b2c31'],
+  [/^water/, '#141c26'], // darker than the land and a little blue, so a lake is not a hole
+  [/^(park|landcover)/, '#2f3136'],
+  [/^(landuse|building|aeroway)/, '#36373d'],
+  [/^highway_(major|motorway)/, '#74757f'],
+  [/^boundary/, '#a3a4ae'],
+  [/./, '#4d4e56'],
 ]
 // The USGS serves these photos of the United States to everybody, without a key.
 const PHOTO_TILES = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'
@@ -451,17 +451,40 @@ export class MapController {
     map.setLayoutProperty('photo', 'visibility', mode === 'satellite' ? 'visible' : 'none')
     // On a dark map the pale squares of Low would be the brightest thing, so they step back behind the risky ones.
     const isLow = ['==', ['coalesce', ['feature-state', 'level'], UNKNOWN], 0]
-    map.setPaintProperty('cells', 'fill-opacity', mode === 'map' ? CELL_OPACITY : expr(['case', isLow, 0.25, 0.75]))
+    map.setPaintProperty(
+      'cells',
+      'fill-opacity',
+      mode === 'map' ? CELL_OPACITY : expr(['case', isLow, mode === 'dark' ? 0.32 : 0.25, mode === 'dark' ? 0.85 : 0.75]),
+    )
+    // The pale green would turn grey on the dark land and the purple would sink into it.
+    map.setPaintProperty(
+      'cells',
+      'fill-color',
+      colorByLevel(['coalesce', ['feature-state', 'level'], UNKNOWN], (risk) => (mode === 'dark' ? risk.dark : risk.heat)),
+    )
+    for (const dots of ['dots', 'dots-other']) {
+      map.setPaintProperty(
+        dots,
+        'circle-color',
+        colorByLevel(['get', 'level'], (risk) => (mode === 'dark' ? risk.dark : risk.color)),
+      )
+    }
+    map.setPaintProperty(
+      'towers',
+      'fill-extrusion-color',
+      colorByLevel(['get', 'level'], (risk) => (mode === 'dark' ? risk.dark : risk.heat)),
+    )
+    if (this.routeId) this.showRoute(this.routeId)
     // On the dark map the routes are the bright thing, so what lies around and on them is dark.
     map.setPaintProperty('route-line', 'line-color', ['get', mode === 'dark' ? 'dark' : 'light'])
     map.setPaintProperty('route-casing', 'line-color', mode === 'dark' ? '#111113' : '#ffffff')
     map.setPaintProperty('driven', 'line-color', mode === 'dark' ? '#111113' : '#ffffff')
-    map.setPaintProperty('cell-edges', 'line-opacity', mode === 'map' ? CELL_EDGE_OPACITY : 0.25)
+    map.setPaintProperty('cell-edges', 'line-opacity', mode === 'map' ? CELL_EDGE_OPACITY : 0.18)
     for (const [layer, colors] of this.baseColors) {
       const isLabel = map.getLayer(layer)?.type === 'symbol'
       const dark = DARK_TINTS.find(([name]) => name.test(layer))![1]
       for (const { property, value } of colors) {
-        const other = isLabel ? (property === 'text-color' ? '#ffffff' : 'rgba(17, 17, 19, 0.85)') : dark
+        const other = isLabel ? (property === 'text-color' ? '#ffffff' : 'rgba(17, 17, 19, 0.95)') : dark
         // Under the photos the colours of the land don't matter, only those of the names.
         map.setPaintProperty(
           layer,
@@ -665,7 +688,7 @@ export class MapController {
     this.routeId = routeId
     const selected = (property: string, yes: number, no: number) => expr(['case', ['==', ['get', property], routeId], yes, no])
     this.map.setPaintProperty('route-line', 'line-width', selected('id', 6, 3.5))
-    this.map.setPaintProperty('route-line', 'line-opacity', selected('id', 1, 0.6))
+    this.map.setPaintProperty('route-line', 'line-opacity', selected('id', 1, this.mode === 'dark' ? 0.9 : 0.6))
     this.map.setPaintProperty('route-casing', 'line-width', selected('id', 10, 6))
     this.map.setPaintProperty('route-casing', 'line-opacity', selected('id', 0.95, 0.6))
     this.map.setFilter('dots', ['==', ['get', 'routeId'], routeId])

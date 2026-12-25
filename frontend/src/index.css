@@ -382,7 +382,7 @@ main details:not(.maplibregl-ctrl) > summary:hover::after {
   right: 10px;
   width: 31px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--color-white);
 }
 .map-skeleton-zoom {
   top: 10px;
@@ -627,13 +627,13 @@ main details:not(.maplibregl-ctrl) > summary:hover::after {
     color-scheme: dark;
   }
   .map-skeleton {
-    --land: #232326;
+    --land: #2b2c31;
   }
   .map-skeleton::before {
     content: '';
     position: absolute;
     inset: 0;
-    background: rgb(36 36 39 / 0.85); /* over the pale roads */
+    background: rgb(43 44 49 / 0.85); /* over the pale roads */
   }
   /* The darkest colours need an edge on a dark page. */
   .risk-dot,
