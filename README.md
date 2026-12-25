@@ -2,11 +2,13 @@
 
 **Dodge the storm, not the deadline.** Weather-aware truck routing.
 
+**[Open the live app](https://clearhaul-05tu.onrender.com)** and choose "Use an example trip". The free server sleeps when nobody uses it, so the first plan can take a minute.
+
 Enter a trip, a departure time and the load. The app finds three truck routes, looks up the forecast along each one for the hour the truck gets there, rates the risk from Low to No Travel, and recommends a route. The map also shows how the weather around the routes changes over the next 48 hours.
 
 It is a Django REST API and a React + TypeScript page with a MapLibre map. Routes and place search come from TomTom, weather from Open-Meteo, the map from OpenFreeMap, and the satellite photos from the USGS. There is no login and no database.
 
-![A plan from Denver to Salt Lake City: the recommended route, the three route cards, and the map with checkpoints, heatmap and slider](docs/screenshot.png)
+![A plan from Denver to Salt Lake City: the recommended route, how long it stays calm, and the map with three routes, checkpoints, heatmap and slider](docs/screenshot.png)
 
 ## Run it on your computer
 
@@ -171,7 +173,7 @@ The TomTom key stays on the server. There are no accounts, no cookies and no tra
 3. Fill in the three values Render asks for:
    - `TOMTOM_API_KEY`: your key
    - `VITE_API_URL`: the address of the API, for example `https://clearhaul-api.onrender.com`
-   - `CORS_ALLOWED_ORIGINS`: the address of the page, for example `https://clearhaul.onrender.com`
+   - `CORS_ALLOWED_ORIGINS`: the address of the page, for example `https://clearhaul-05tu.onrender.com`
 4. Compare both addresses with the ones Render really gave, because a name that is taken gets extra letters. If they differ, correct the two values and deploy both services again.
 5. Set `NUM_PROXIES`. The limits per visitor need the visitor's own address, and Render does not say how many proxies are in front of the app. Set `GUNICORN_CMD_ARGS` to `--access-logfile - --access-logformat '%({x-forwarded-for}i)s'` for a moment, open the page, and count the addresses in the log from your own to the last one. Then remove the setting again.
 
