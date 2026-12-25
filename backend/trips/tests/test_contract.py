@@ -43,7 +43,7 @@ def test_the_answer_has_the_fields_the_frontend_expects(types, services):  # noq
 
 
 def test_the_request_has_the_fields_the_backend_expects(types):
-    assert types["PlanRequest"] == set(PlanRequestSerializer().fields)
+    assert types["PlanRequest"] | {"weather"} == set(PlanRequestSerializer().fields)   # the client adds it when needed
 
 
 def test_the_limits_are_the_same():

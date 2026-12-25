@@ -25,6 +25,19 @@ class RateLimitedError(ApiError):
     code = "rate_limited"
 
 
+class DailyLimitError(RateLimitedError):
+    """No more until tomorrow, so waiting doesn't help."""
+
+
+class WeatherNeededError(DailyLimitError):
+    """The server gets no more weather today. `request` says what the visitor's browser has to ask for instead."""
+    code = "weather_needed"
+
+    def __init__(self, message: str, request: dict):
+        super().__init__(message)
+        self.request = request
+
+
 class UpstreamTimeoutError(ApiError):
     code = "upstream_timeout"
 

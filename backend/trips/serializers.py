@@ -6,8 +6,10 @@ from rest_framework import serializers
 from .services.planner import PlanRequest, Stop
 from .services.sampling import ALLOWED_INTERVALS, DEFAULT_INTERVAL
 from .services.text import clean_text
+from .services.weather import read_browser_weather
 
 MAX_WEIGHT_LB = 200_000   # same limit as in frontend/src/lib/validate.ts
+MAX_PLACES = 1_500        # New York to Los Angeles with a checkpoint every 10 miles needs 870
 CLOCK_TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?", re.ASCII)   # what a datetime-local input sends
 
 
@@ -39,6 +41,7 @@ class PlanRequestSerializer(serializers.Serializer):
     load_lb = NumberField(min_value=0, max_value=MAX_WEIGHT_LB)
     empty_weight_lb = NumberField(required=False, allow_null=True, min_value=0, max_value=MAX_WEIGHT_LB)
     interval_miles = serializers.ChoiceField(choices=ALLOWED_INTERVALS, default=DEFAULT_INTERVAL)
+    weather = serializers.ListField(child=serializers.JSONField(), required=False, max_length=MAX_PLACES)
 
     def validate_departure(self, value: str) -> datetime:
         problem = serializers.ValidationError("Use the local time at the origin, like 2026-12-26T08:00, without a UTC offset.")
@@ -61,4 +64,5 @@ class PlanRequestSerializer(serializers.Serializer):
             load_lb=data["load_lb"],
             interval_miles=data["interval_miles"],
             empty_weight_lb=data.get("empty_weight_lb"),
+            weather=read_browser_weather(data.get("weather", [])),
         )

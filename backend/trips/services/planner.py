@@ -2,13 +2,13 @@
 import logging
 import math
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
 
 import numpy as np
 
 from .corridor import HEATMAP_HOURS, choose_cells, forecast_points, risk_by_hour
-from .errors import ApiError, BadInputError, ForecastUnavailableError
+from .errors import ApiError, BadInputError, DailyLimitError, ForecastUnavailableError, WeatherNeededError
 from .forecast import Forecast, NoForecastError
 from .geometry import M_PER_MILE, distance_m, simplify
 from .recommendation import RouteScore, recommend
@@ -17,7 +17,7 @@ from .routing import RouteOption, fetch_routes, lb_to_kg
 from .sampling import Checkpoint, build_checkpoints
 from .summary import RouteRisk, summarize
 from .timeutil import departure_to_utc, format_duration, format_moment, timezone_at
-from .weather import fetch_forecasts
+from .weather import browser_request, fetch_forecasts
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +43,7 @@ class PlanRequest:
     load_lb: float
     interval_miles: int
     empty_weight_lb: float | None = None
+    weather: dict = field(default_factory=dict)   # {cell: forecast}, when the browser had to fetch it
 
 
 @dataclass(frozen=True)
@@ -81,20 +82,27 @@ def _forecast_days(trip: Trip, longest_s: float, midnight: datetime) -> int:
     return days
 
 
-def _fetch_weather(checkpoints_by_route: list, cells: list, cell_degrees: float, days: int) -> tuple:
+def _fetch_weather(checkpoints_by_route: list, cells: list, cell_degrees: float, days: int, known: dict) -> tuple:
     """Forecasts for every checkpoint, grouped by route, and for every heatmap cell.
 
     If only the heatmap part fails, the driver still gets the routes and their risks.
+    `known` is the weather that came with the trip.
     """
     checkpoints = [c for route in checkpoints_by_route for c in route]
-    forecasts = iter(fetch_forecasts([(c.lat, c.lon) for c in checkpoints], days))
-    by_route = [[next(forecasts) for _ in route] for route in checkpoints_by_route]
+    stops, points = [(c.lat, c.lon) for c in checkpoints], forecast_points(cells, cell_degrees, checkpoints)
     try:
-        # after the checkpoints, so the ones that both need come from the cache
-        return by_route, fetch_forecasts(forecast_points(cells, cell_degrees, checkpoints), days)
-    except ApiError as exc:
-        log.warning("no heatmap for this plan: %s", exc.code)
-        return by_route, None
+        forecasts = iter(fetch_forecasts(stops, days, known))
+        by_route = [[next(forecasts) for _ in route] for route in checkpoints_by_route]
+        try:
+            # after the checkpoints, so the ones that both need come from the cache
+            return by_route, fetch_forecasts(points, days, known)
+        except DailyLimitError:
+            raise
+        except ApiError as exc:
+            log.warning("no heatmap for this plan: %s", exc.code)
+            return by_route, None
+    except DailyLimitError as exc:
+        raise WeatherNeededError(exc.message, browser_request(stops + points, days, known)) from None
 
 
 def _checkpoint_json(checkpoint: Checkpoint, forecast: Forecast, trip: Trip) -> tuple[dict, Risk]:
@@ -166,7 +174,7 @@ def plan_trip(request: PlanRequest, now: datetime | None = None) -> dict:
     checkpoints_by_route = [build_checkpoints(r.line, r.progress, request.interval_miles) for r in found.routes]
     cell_degrees, cells = choose_cells([r.line for r in found.routes])
     days = _forecast_days(trip, max(r.duration_s for r in found.routes), midnight)
-    forecasts_by_route, cell_forecasts = _fetch_weather(checkpoints_by_route, cells, cell_degrees, days)
+    forecasts_by_route, cell_forecasts = _fetch_weather(checkpoints_by_route, cells, cell_degrees, days, request.weather)
 
     routes, scores = [], []
     for route_id, route, checkpoints, forecasts in zip(

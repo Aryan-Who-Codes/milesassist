@@ -19,6 +19,7 @@ const PROBLEMS: Record<string, Problem> = {
   no_route: { tone: 'warning', icon: 'route', title: 'No truck route found' },
   forecast_unavailable: { tone: 'warning', icon: 'calendar', title: 'The forecast does not reach that far' },
   rate_limited: { tone: 'warning', icon: 'hourglass', title: 'Too many requests right now', retry: true },
+  weather_needed: { tone: 'warning', icon: 'hourglass', title: 'Too many requests right now', retry: true },
   upstream_timeout: { tone: 'error', title: 'A service took too long', retry: true },
   upstream_error: { tone: 'error', title: 'A service had a problem', retry: true },
   upstream_auth: { tone: 'error', title: 'Server setup problem' },

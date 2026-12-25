@@ -3,9 +3,9 @@ import json
 import pytest
 
 from trips.services import weather
-from trips.services.errors import RateLimitedError, UpstreamError
+from trips.services.errors import BadInputError, RateLimitedError, UpstreamError
 from trips.services.forecast import NoForecastError
-from trips.services.weather import DAILY_LIMIT, HOURLY, LOCATIONS_PER_REQUEST, fetch_forecasts
+from trips.services.weather import DAILY_LIMIT, HOURLY, LOCATIONS_PER_REQUEST, fetch_forecasts, read_browser_weather
 
 from .helpers import OPEN_METEO, open_meteo_place, query, utc
 
@@ -107,3 +107,26 @@ def test_a_missing_hour_is_a_gap_not_dry_weather(web):
     assert forecast.at(utc(2027, 1, 10, 8).timestamp()).rain_in_hr == 0
     with pytest.raises(NoForecastError):
         forecast.at(utc(2027, 1, 10, 9).timestamp())
+
+
+def sent_place(lat=40.0, lon=-90.0, **weather):
+    return {"lat": lat, "lon": lon, **open_meteo_place(START, **weather)}
+
+
+def test_weather_from_the_browser_is_used_once_and_not_cached(web):
+    known = read_browser_weather([sent_place(wind=60)])
+    assert fetch_forecasts([(40, -90)], 3, known)[0].wind[0] == 60
+    web.add_callback("GET", OPEN_METEO, answer)
+    assert fetch_forecasts([(40, -90)], 3)[0].wind[0] == 40   # the next visitor gets the real one
+
+
+@pytest.mark.parametrize("place", [
+    None, {}, {"lat": 40, "lon": -90}, {"lat": 40, "lon": -90, "hourly": {}},
+    sent_place(lat="north"), sent_place(lat=float("inf")),
+    sent_place(wind="strong"), sent_place(wind=-1), sent_place(rain=float("nan")),
+    {**sent_place(), "hourly": {**sent_place()["hourly"], "rain": [0]}},
+    {**sent_place(), "hourly": {**sent_place()["hourly"], "time": ["now"] * 72}},
+])
+def test_broken_weather_from_the_browser(place):
+    with pytest.raises(BadInputError):
+        read_browser_weather([place])

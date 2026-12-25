@@ -5,7 +5,7 @@ from django.core.exceptions import RequestDataTooBig
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
-from .services.errors import ApiError
+from .services.errors import ApiError, WeatherNeededError
 from .services.timeutil import format_wait
 
 log = logging.getLogger(__name__)
@@ -15,6 +15,7 @@ STATUS = {
     "no_route": 422,
     "forecast_unavailable": 422,
     "rate_limited": 429,
+    "weather_needed": 429,
     "upstream_error": 502,
     "upstream_auth": 502,
     "upstream_timeout": 504,
@@ -28,6 +29,9 @@ def _error(status: int, code: str, message: str, **extra) -> Response:
 
 
 def handle_exception(exc, context):
+    if isinstance(exc, WeatherNeededError):
+        return _error(STATUS[exc.code], exc.code, exc.message, details=exc.request)
+
     if isinstance(exc, ApiError):
         return _error(STATUS.get(exc.code, 500), exc.code, exc.message)
 

@@ -4,11 +4,13 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 
 import pytest
+from django.core.cache import cache
 
 from trips.services import planner
-from trips.services.errors import BadInputError, ForecastUnavailableError, UpstreamTimeoutError
+from trips.services.errors import BadInputError, ForecastUnavailableError, UpstreamTimeoutError, WeatherNeededError
 from trips.services.geometry import M_PER_DEGREE, M_PER_MILE
 from trips.services.planner import MAX_FORECAST_DAYS, PlanRequest, Stop, plan_trip
+from trips.services.weather import read_browser_weather
 
 from .helpers import OPEN_METEO, TOMTOM_ROUTES, open_meteo_place, query, route, tomtom_answer, utc
 
@@ -151,10 +153,10 @@ def test_fewer_than_three_routes(web, services):
     assert plan["recommendation"]["reason"] == "It is the only route we found."
 
 
-def only_heatmap_requests_fail(locations, days, fetch=planner.fetch_forecasts):
+def only_heatmap_requests_fail(locations, days, known, fetch=planner.fetch_forecasts):
     if len(locations) > 20:
         raise UpstreamTimeoutError("too slow")
-    return fetch(locations, days)
+    return fetch(locations, days, known)
 
 
 def test_a_plan_without_the_heatmap(services, monkeypatch):
@@ -168,6 +170,23 @@ def test_no_plan_without_checkpoint_weather(services, web):
     web.replace("GET", OPEN_METEO, status=500)
     with pytest.raises(planner.ApiError, match="weather service is having problems"):
         plan_trip(TRIP, NOW)
+
+
+def test_the_browser_brings_the_weather_when_the_day_is_used_up(services, web):
+    """The plan has to be the same, whoever asked Open-Meteo."""
+    services.weather = lambda lat, lon: {"wind": 47 if near_route_a(lon) else 5}
+    usual = plan_trip(TRIP, NOW)
+    cache.clear()
+    web.replace("GET", OPEN_METEO, status=429, json={"reason": "Daily API request limit exceeded."})
+    with pytest.raises(WeatherNeededError) as needed:
+        plan_trip(TRIP, NOW)
+    ask = needed.value.request
+    hours = 24 * ask["query"]["forecast_days"]
+    sent = [
+        {"lat": lat, "lon": lon, **open_meteo_place(MIDNIGHT, hours, **services.weather(lat, lon))}
+        for lat, lon in ask["places"]
+    ]
+    assert plan_trip(replace(TRIP, weather=read_browser_weather(sent)), NOW) == usual
 
 
 def test_the_same_place_twice(web):

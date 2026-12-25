@@ -106,6 +106,7 @@ Three outside services have to answer for one plan, so I spent time on what happ
 | A service is slow or down | The server tries once more. Then the page names the service that failed and offers "Try again". The form keeps what was typed. |
 | Only the heatmap can't be loaded | The routes, the ratings and the recommendation still come, with a note that the map forecast is missing. |
 | Open-Meteo's limit per minute is reached | The server waits for the next minute instead of giving up. |
+| Open-Meteo's limit per day is used up | The browser asks Open-Meteo for the same forecasts and sends them with the trip. The driver only waits about 2 seconds longer. |
 | There are only one or two ways to go | The app says so and doesn't invent a third. |
 | Every route has No Travel weather | A red card: "Do not travel at this time". The best route is called the least bad one, not a safe one. |
 | The free server is asleep | A message says it is waking up, and the form can be filled in meanwhile. |
@@ -197,7 +198,7 @@ The tests never call an outside service, so they need no key. GitHub runs all of
 - **Small places need their whole name.** TomTom's geocoder does not complete words: "Denv" gives it Dent, Missouri. So the server has its own list of the 7,512 US towns with 5,000 people or more and finds those while you type. TomTom adds the rest, addresses and ZIP codes.
 - **About 13 days ahead.** The forecast covers 16 days and has to reach past the trip and the 48 hours of the heatmap.
 - **Free weather calls.** Open-Meteo allows 10,000 a day and 600 a minute, and counts every point on the map as one. Dallas to Fort Worth costs about 50, Denver to Salt Lake City 125, New York to Los Angeles 380, or 870 with a checkpoint every 10 miles. Answers are kept for an hour. When the limit per minute is reached, the server waits for the next minute instead of giving up.
-- **Not for business use as it is.** Open-Meteo's free plan is for non-commercial use, so a real product needs the paid one. It also counts calls by IP address, and apps on Render share theirs, so the limit can come earlier there.
+- **Not for business use as it is.** Open-Meteo's free plan is for non-commercial use, so a real product needs the paid one. It also counts calls by IP address, and apps on Render share theirs. On December 26 other apps had used up the day before this one made its first plan. So when the server gets no more weather, the visitor's browser fetches it, with an allowance of its own, and the server rates it as always. That weather is only used for that one trip.
 - **One server process.** The caches and the limits per visitor live in its memory. A second one would need a shared cache such as Redis.
 
 ## More detail
@@ -235,14 +236,15 @@ Every field is checked twice: in the browser, so the driver sees the problem nex
 - **Departure** has to be a real date and time without a time zone, not in the past and within the forecast.
 - **Places** have to be picked from the search, so a route always has coordinates. They must be in range, and their names lose control and invisible characters.
 - **Links** to a trip go through the same checks as the form. When the departure has passed, the form opens filled in and asks for a new time.
-- **Requests** over 10 KB are refused, and so is JSON with NaN or endless nesting.
+- **Weather from the browser** has to be complete, with numbers in a possible range, and is never kept for other visitors.
+- **Requests** over 5 MB are refused, and so is JSON with NaN or endless nesting.
 
 </details>
 
 <details>
 <summary><b>Privacy</b>: what is sent where</summary>
 
-The TomTom key stays on the server. There are no accounts, no cookies and no tracking. The browser remembers the empty weight, the checkpoint distance and the map style, nothing else. A planned trip is also in the address of the page, after the `#`, so a reload, Back and Forward work and a link can be shared. Browsers don't send that part to any server. A trip that starts or ends at "My location" is left out of the address. TomTom gets the search text and the two places, Open-Meteo and the National Weather Service get points along the routes, and OpenFreeMap sees which part of the map is open, as does EOX when the satellite photos are on. The server log has no visitor addresses and no search texts.
+The TomTom key stays on the server. There are no accounts, no cookies and no tracking. The browser remembers the empty weight, the checkpoint distance and the map style, nothing else. A planned trip is also in the address of the page, after the `#`, so a reload, Back and Forward work and a link can be shared. Browsers don't send that part to any server. A trip that starts or ends at "My location" is left out of the address. TomTom gets the search text and the two places, Open-Meteo and the National Weather Service get points along the routes, sometimes straight from the browser, and OpenFreeMap sees which part of the map is open, as does EOX when the satellite photos are on. The server log has no visitor addresses and no search texts.
 
 </details>
 

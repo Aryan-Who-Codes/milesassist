@@ -8,7 +8,7 @@ import time
 import requests
 from requests.adapters import HTTPAdapter
 
-from .errors import RateLimitedError, UpstreamAuthError, UpstreamError, UpstreamTimeoutError
+from .errors import DailyLimitError, RateLimitedError, UpstreamAuthError, UpstreamError, UpstreamTimeoutError
 from .timeutil import format_wait
 
 log = logging.getLogger(__name__)
@@ -60,7 +60,7 @@ def request(url, *, service, params=None, headers=None, timeout, retries=1, max_
         if resp.status_code == 429:
             log.warning("%s rate limited us", service)
             if "daily" in resp.text.lower():   # Open-Meteo: "Daily API request limit exceeded"
-                raise RateLimitedError(daily_limit_message(service))
+                raise DailyLimitError(daily_limit_message(service))
             wait_s = _retry_after_s(resp)
             error = RateLimitedError(_rate_limit_message(service, wait_s))
             if wait_s is not None and wait_s > max_wait_s:

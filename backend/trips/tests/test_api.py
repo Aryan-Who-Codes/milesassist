@@ -94,12 +94,23 @@ def test_labels_are_cleaned(client, planned):
     ('{"load_lb": 1e999}', 400),
     ("[1, 2]", 400),
     ("[" * 9_000, 400),
-    ('{"x": "' + "a" * 20_000 + '"}', 413),
+    ('{"x": "' + "a" * 5_000_000 + '"}', 413),
 ])
 def test_hostile_bodies_are_refused(client, planned, body, status):
     response = client.post("/api/trips/plan/", body, content_type="application/json")
     assert (response.status_code, response.json()["error"]["code"]) == (status, "invalid_request")
     assert planned == []
+
+
+def test_the_browser_is_told_which_weather_to_send(client, monkeypatch):
+    def fail(request):
+        raise errors.WeatherNeededError("Used up.", {"query": {}, "places": [(40.0, -90.0)]})
+    monkeypatch.setattr("trips.views.plan_trip", fail)
+    response = post(client)
+    assert response.status_code == 429
+    assert response.json()["error"] == {
+        "code": "weather_needed", "message": "Used up.", "details": {"query": {}, "places": [[40.0, -90.0]]},
+    }
 
 
 @pytest.mark.parametrize("error, status", [

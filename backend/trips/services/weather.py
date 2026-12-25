@@ -2,13 +2,18 @@
 
 Open-Meteo counts every location as one call (600 a minute, 10,000 a day on the free tier),
 so nearby points share one 0.05 degree cell and answers are cached for an hour.
+
+It counts by IP address, and on a free host the server shares its address with other people's apps, so
+the day can be used up by strangers. Then the visitor's browser, which has an allowance of its own, asks
+for the same forecasts and sends them with the trip. The rating always happens here.
 """
+import math
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 
 from django.core.cache import cache
 
-from .errors import RateLimitedError, UpstreamError
+from .errors import BadInputError, DailyLimitError, UpstreamError
 from .forecast import Forecast
 from .http import daily_limit_message, json_body, request
 
@@ -41,7 +46,7 @@ def _count_towards_daily_limit(locations: int) -> None:
     key = f"weather-calls:{_today()}"
     cache.add(key, 0, 24 * 3600)
     if cache.incr(key, locations) > DAILY_LIMIT:
-        raise RateLimitedError(daily_limit_message(SERVICE))
+        raise DailyLimitError(daily_limit_message(SERVICE))
 
 
 def _to_forecast(hourly: dict) -> Forecast:
@@ -56,17 +61,23 @@ def _to_forecast(hourly: dict) -> Forecast:
     )
 
 
-def _fetch(cells: list, days: int) -> list[Forecast]:
-    _count_towards_daily_limit(len(cells))
-    resp = request(URL, service=SERVICE, timeout=TIMEOUT_S, max_wait_s=MAX_WAIT_S, params={
-        "latitude": ",".join(f"{lat:.2f}" for lat, _ in cells),
-        "longitude": ",".join(f"{lon:.2f}" for _, lon in cells),
+def _query(days: int) -> dict:
+    return {
         "hourly": ",".join(HOURLY),
         "wind_speed_unit": "mph",
         "precipitation_unit": "inch",
         "timeformat": "unixtime",
         "timezone": "GMT",        # so every location has the same hours
         "forecast_days": days,
+    }
+
+
+def _fetch(cells: list, days: int) -> list[Forecast]:
+    _count_towards_daily_limit(len(cells))
+    resp = request(URL, service=SERVICE, timeout=TIMEOUT_S, max_wait_s=MAX_WAIT_S, params={
+        "latitude": ",".join(f"{lat:.2f}" for lat, _ in cells),
+        "longitude": ",".join(f"{lon:.2f}" for _, lon in cells),
+        **_query(days),
     })
     if resp.status_code != 200:
         raise UpstreamError(f"The {SERVICE} could not handle the request (HTTP {resp.status_code}).")
@@ -85,10 +96,44 @@ def _fetch(cells: list, days: int) -> list[Forecast]:
     return forecasts
 
 
-def fetch_forecasts(locations: list, days: int) -> list[Forecast]:
-    """One forecast per (lat, lon), in the same order. `days` counts from today 00:00 UTC."""
+def browser_request(locations: list, days: int, known: dict) -> dict:
+    """What a browser has to ask Open-Meteo for, so that `read_browser_weather` gets every place that is missing."""
+    cells = dict.fromkeys(_cell(lat, lon) for lat, lon in locations)
+    return {
+        "query": _query(days),
+        "places": [cell for cell in cells if cell not in known and cache.get(_cache_key(cell, days)) is None],
+    }
+
+
+def _readable(value) -> bool:
+    return value is None or (type(value) in (int, float) and math.isfinite(value) and 0 <= value < 1000)
+
+
+def read_browser_weather(places: list) -> dict:
+    """{cell: forecast} from what a browser sent. It is used for that one trip and never cached, so nobody
+    can change the weather of somebody else."""
+    known = {}
+    try:
+        for place in places:
+            hourly = place["hourly"]
+            values = [hourly[name] for name in HOURLY]
+            start, hours = hourly["time"][0], len(hourly["time"])
+            if type(start) is not int or any(len(column) != hours for column in values):
+                raise ValueError
+            if not all(_readable(value) for column in values for value in column):
+                raise ValueError
+            known[_cell(place["lat"], place["lon"])] = _to_forecast(hourly)
+    except (KeyError, TypeError, IndexError, ValueError, OverflowError):
+        raise BadInputError("The weather sent with this trip is not complete.") from None
+    return known
+
+
+def fetch_forecasts(locations: list, days: int, known: dict | None = None) -> list[Forecast]:
+    """One forecast per (lat, lon), in the same order. `days` counts from today 00:00 UTC.
+    `known` has the ones that came with the trip."""
+    known = known or {}
     cells = [_cell(lat, lon) for lat, lon in locations]
-    found = {cell: cache.get(_cache_key(cell, days)) for cell in dict.fromkeys(cells)}
+    found = {cell: known.get(cell) or cache.get(_cache_key(cell, days)) for cell in dict.fromkeys(cells)}
     missing = [cell for cell, forecast in found.items() if forecast is None]
     batches = [missing[i:i + LOCATIONS_PER_REQUEST] for i in range(0, len(missing), LOCATIONS_PER_REQUEST)]
     if batches:

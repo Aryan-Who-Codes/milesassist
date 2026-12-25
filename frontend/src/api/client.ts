@@ -1,3 +1,4 @@
+import { fetchWeather, type WeatherRequest } from './weather'
 import type { Place, Plan, PlanRequest } from './types'
 
 const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
@@ -46,13 +47,28 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
 }
 
 // Usually 5 to 20 seconds. A sleeping server and a busy weather service can each add a minute.
-export function planTrip(trip: PlanRequest, signal?: AbortSignal): Promise<Plan> {
-  return request<Plan>('/api/trips/plan/', 180_000, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(trip),
-    signal,
-  })
+export async function planTrip(trip: PlanRequest, signal?: AbortSignal): Promise<Plan> {
+  const plan = (body: object) =>
+    request<Plan>('/api/trips/plan/', 180_000, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal,
+    })
+  try {
+    return await plan(trip)
+  } catch (error) {
+    // The server shares its weather allowance with strangers. When it is used up, this browser brings the weather.
+    if (!(error instanceof ApiError) || error.code !== 'weather_needed') throw error
+    const weather = await fetchWeather(error.details as unknown as WeatherRequest, signal).catch(() => null)
+    signal?.throwIfAborted()
+    if (!weather)
+      throw new ApiError(
+        'rate_limited',
+        'The free weather service is busy. Please try again in a minute, or choose weather every 25 or 50 miles.',
+      )
+    return plan({ ...trip, weather })
+  }
 }
 
 export function pingServer(timeoutMs: number): Promise<{ status: string }> {

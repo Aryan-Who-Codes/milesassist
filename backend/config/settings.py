@@ -51,7 +51,7 @@ TIME_ZONE = "UTC"
 
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5180")
 
-DATA_UPLOAD_MAX_MEMORY_SIZE = 10_000   # bytes. A real trip is about 300.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5_000_000   # bytes. A trip is about 300, and up to 3 MB with its weather (services/weather.py).
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [],

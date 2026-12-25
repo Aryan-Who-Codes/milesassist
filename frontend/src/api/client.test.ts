@@ -31,6 +31,34 @@ describe('API client', () => {
     expect(options.body).toBe('{"load_lb":42000}')
   })
 
+  describe('when the weather of the server is used up', () => {
+    const needed = { code: 'weather_needed', message: 'Used up.', details: { query: { forecast_days: 3 }, places: [[40, -90]] } }
+    const serve = (openMeteo: () => Response) => {
+      const fetch = vi.fn(async (url: string, options: RequestInit) => {
+        if (url.startsWith('https://api.open-meteo.com')) return openMeteo()
+        const hasWeather = 'weather' in JSON.parse(options.body as string)
+        return new Response(JSON.stringify(hasWeather ? { routes: [] } : { error: needed }), { status: hasWeather ? 200 : 429 })
+      })
+      vi.stubGlobal('fetch', fetch)
+      return fetch
+    }
+
+    it('fetches it here and sends it with the trip', async () => {
+      const fetch = serve(() => new Response(JSON.stringify({ hourly: { rain: [0] } })))
+      expect(await planTrip(TRIP)).toEqual({ routes: [] })
+      expect(fetch.mock.calls[1][0]).toBe('https://api.open-meteo.com/v1/forecast?latitude=40.00&longitude=-90.00&forecast_days=3')
+      expect(JSON.parse(fetch.mock.calls[2][1].body as string)).toEqual({
+        load_lb: 42000,
+        weather: [{ lat: 40, lon: -90, hourly: { rain: [0] } }],
+      })
+    })
+
+    it('says so when that fails too', async () => {
+      serve(() => new Response('', { status: 429 }))
+      await expect(planTrip(TRIP)).rejects.toMatchObject({ code: 'rate_limited' })
+    })
+  })
+
   it('escapes the search text', async () => {
     const fetch = stubFetch(json({ results: [{ title: 'Dallas, TX' }] }))
     expect(await searchPlaces('Dallas, TX & more')).toEqual([{ title: 'Dallas, TX' }])
