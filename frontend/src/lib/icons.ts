@@ -1,0 +1,77 @@
+import {
+  ArrowRight,
+  Boxes,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  CircleDot,
+  Clock,
+  CloudRain,
+  createLucideIcon,
+  Flag,
+  Hourglass,
+  LocateFixed,
+  Map as MapIcon,
+  MapPin,
+  Moon,
+  Package,
+  PackageOpen,
+  Pause,
+  Pencil,
+  Play,
+  Satellite,
+  Snowflake,
+  Sunrise,
+  TriangleAlert,
+  Truck,
+  Weight,
+  Wind,
+} from 'lucide-react'
+
+// Lucide has only one truck, so the other three are drawn on its 24 x 24 grid.
+const drawn = (name: string, d: string) => createLucideIcon(name, [['path', { d, key: name }]])
+const WHEELS = 'M17 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4'
+const CAB = 'M14 18V8h3.5a1 1 0 0 1 .8.4l3.5 4.3a1 1 0 0 1 .2.7V17a1 1 0 0 1-1 1h-2M15 18H9'
+
+export const ICONS = {
+  check: Check,
+  warning: TriangleAlert,
+  play: Play,
+  pause: Pause,
+  locate: LocateFixed,
+  calendar: CalendarDays,
+  down: ChevronDown,
+  next: ArrowRight,
+  edit: Pencil,
+  flag: Flag,
+  start: CircleDot,
+  pin: MapPin,
+  map: MapIcon,
+  satellite: Satellite,
+  moon: Moon,
+  clock: Clock,
+  hourglass: Hourglass,
+  sunrise: Sunrise,
+  cargo0: PackageOpen,
+  cargo1: Package,
+  cargo2: Boxes,
+  cargo3: Weight,
+  tractor: drawn(
+    'tractor-unit',
+    `M9 18V6a2 2 0 0 1 2-2h4.4a2 2 0 0 1 1.8 1.1L19.5 10l1.7.9a1.5 1.5 0 0 1 .8 1.3V17a1 1 0 0 1-1 1h-2M15 18H9M14 4v6h5.5M9 14H3a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h2${WHEELS}`,
+  ),
+  flatbed: drawn('flatbed', `${CAB}M14 14H3a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h2${WHEELS}`),
+  van: Truck,
+  reefer: drawn(
+    'reefer',
+    `${CAB}M14 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2${WHEELS}M8 7v6.5M5.2 8.6l5.6 3.3M10.8 8.6l-5.6 3.3`,
+  ),
+  every10: drawn('every-10', 'M3 17h18M4 8v9M8 8v9M12 8v9M16 8v9M20 8v9'),
+  every25: drawn('every-25', 'M3 17h18M4 8v9M12 8v9M20 8v9'),
+  every50: drawn('every-50', 'M3 17h18M4 8v9M20 8v9'),
+  wind: Wind,
+  rain: CloudRain,
+  snow: Snowflake,
+}
+
+export type IconName = keyof typeof ICONS

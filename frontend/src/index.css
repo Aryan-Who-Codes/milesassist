@@ -1,0 +1,594 @@
+@import 'tailwindcss';
+
+/* Overpass is drawn after Highway Gothic, the lettering on US road signs. The sign colours are from there too. */
+@theme {
+  --font-sans: 'Overpass Variable', system-ui, sans-serif;
+  --color-ink: #17212b;
+  --color-ink-soft: #2c3b49;
+  --color-sign-go: #00674f;
+  --color-sign-warn: #ffcc33;
+  --color-sign-stop: #b01f24;
+  --color-on-sign: #ffffff; /* text on the green and the red sign */
+  --color-on-warn: #17212b;
+  --color-on-route: #ffffff; /* the letter of a route */
+  --color-go: #00674f; /* the green of text and borders */
+  --color-go-soft: #e3f3ec;
+  --color-warn-soft: #fff3cd;
+}
+
+/* The dark page turns the greys around: --color-white is the paper and --color-ink what is written on it. So a dark button with
+   white text becomes a light one with dark text, and no component needs a second set of classes. The colours of the signs, the
+   risks and the routes stay, because they mean something. */
+:root[data-theme='dark'] {
+  --color-white: #18212b;
+  --color-ink: #edf2f6;
+  --color-ink-soft: #cdd7e0;
+  --color-slate-50: #1d2834;
+  --color-slate-100: #243140;
+  --color-slate-200: #304050;
+  --color-slate-300: #415365;
+  --color-slate-400: #72869a;
+  --color-slate-500: #8195a8;
+  --color-slate-600: #a8b7c5;
+  --color-slate-700: #c2ced9;
+  --color-slate-800: #d9e2ea;
+  --color-slate-900: #edf2f6;
+  --color-on-route: #17212b;
+  --color-go: #4ed3a7;
+  --color-go-soft: #173b33;
+  --color-warn-soft: #453a17;
+  --color-blue-800: #90bdff;
+  --color-emerald-700: #4ed3a7;
+  --color-amber-100: #4d4019;
+  --color-amber-800: #ffcc33;
+  --color-amber-900: #ffdf80;
+  --color-red-50: #3a1d20;
+  --color-red-100: #4d2529;
+  --color-red-300: #7d3a3f;
+  --color-red-600: #ff8f8f;
+  --color-red-700: #ff9c9c;
+  --color-red-900: #ffc4c4;
+  --color-red-950: #ffdede;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  color-scheme: light;
+  background: var(--color-white);
+  font-family: var(--font-sans);
+}
+
+/* Thin, see-through scrollbars that get darker under the pointer. The first rule is for Firefox. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-ink) 30%, transparent) transparent;
+}
+@supports selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  /* a 5px pill close to the edge */
+  ::-webkit-scrollbar-thumb {
+    min-height: 40px;
+    border: 1.5px solid transparent;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--color-ink) 22%, var(--color-white)) content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--color-ink) 45%, var(--color-white));
+  }
+  ::-webkit-scrollbar-button:single-button:vertical {
+    display: block;
+    height: 10px;
+    background: center / 7px no-repeat;
+  }
+  ::-webkit-scrollbar-button:single-button:vertical:decrement {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 2.5 6.5 5.5h-5z' fill='%23b4bbc2' stroke='%23b4bbc2' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  ::-webkit-scrollbar-button:single-button:vertical:increment {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 5.5 1.5 2.5h5z' fill='%23b4bbc2' stroke='%23b4bbc2' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+}
+
+/* The header stays while the rows scroll, and the scrollbar starts below it. */
+.checkpoint-list {
+  --header: 76px;
+  background: linear-gradient(var(--color-slate-100) var(--header), var(--color-white) var(--header));
+}
+.checkpoint-list thead tr {
+  height: var(--header);
+}
+/* The upper arrow button is as tall as the header and shows its arrow below it, so the bar starts at the rows. */
+.checkpoint-list::-webkit-scrollbar-button:single-button:vertical:decrement {
+  height: calc(var(--header) + 10px);
+  background-position: center bottom 1px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-go);
+  outline-offset: 2px;
+}
+/* A field only gets a stronger border. */
+input:focus-visible {
+  outline-offset: -1px;
+}
+/* The days and times sit too close together for a ring, so the box itself gets darker. */
+.picker-option:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--color-ink) 28%, var(--color-white));
+}
+.picker-option[aria-pressed='true']:focus-visible {
+  background: #003f30;
+}
+/* The steps have no ring. A line under the text shows a keyboard user where they are. */
+.step:focus-visible {
+  outline: none;
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+}
+
+/* This only gets the focus from code, so screen readers start at the answer. */
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
+/* The recommendation, as a road sign: a flat colour with a light line just inside the edge. */
+.road-sign {
+  border-radius: 14px;
+  padding: 5px;
+}
+.road-sign > div {
+  border: 2.5px solid currentColor;
+  border-radius: 10px;
+  padding: 14px 16px 13px;
+}
+
+/* A loading placeholder: the real elements, with their text drawn as a thick grey line and their colours taken out.
+   It only appears after 0.3 s, so nothing flashes when the wait is short. Its space is there from the start. */
+@layer components {
+  .skeleton {
+    --bone: color-mix(in srgb, var(--color-slate-300) 85%, var(--color-white));
+    position: relative;
+    --color-ink: color-mix(in srgb, var(--color-slate-400) 65%, var(--color-white)); /* the dark edge of the chosen route */
+  }
+}
+.skeleton,
+.map-skeleton {
+  overflow: clip;
+  pointer-events: none;
+  animation: skeleton-appear 0.2s 0.3s both;
+}
+@keyframes skeleton-appear {
+  from {
+    opacity: 0;
+  }
+}
+/* A band of light that passes over the grey. On white it can't be seen. */
+.skeleton::after,
+.map-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: linear-gradient(100deg, transparent 30%, var(--shimmer, rgb(255 255 255 / 0.75)) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+.skeleton * {
+  color: transparent !important;
+  text-decoration: line-through 0.7em var(--bone);
+  text-decoration-skip-ink: none;
+}
+.skeleton img,
+.skeleton svg,
+.skeleton .bg-ink,
+.skeleton .bg-sign-go,
+.skeleton .bg-slate-200,
+.skeleton [style*='background'] {
+  background: var(--bone) !important;
+  border-color: transparent;
+}
+.skeleton .border-slate-500 {
+  border-color: var(--bone);
+}
+.skeleton svg {
+  border-radius: 5px;
+}
+/* Small details only make the grey untidy. Their space stays, so the size is still right. */
+.skeleton .skeleton-skip,
+.skeleton .skeleton-skip * {
+  visibility: hidden;
+}
+.skeleton .road-sign {
+  background: var(--color-slate-100) !important;
+}
+.skeleton .road-sign > div {
+  border-color: var(--color-white);
+}
+
+/* The map before it can draw: a quiet road map with its zoom buttons. The light stops after a while, because it stays under the map. */
+.map-skeleton {
+  position: absolute;
+  inset: 0;
+  background: var(--land, #f1ece0)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='300' fill='none' stroke='%23fbf9f4'%3E%3Cpath d='M0 80C90 80 120 150 210 150S330 80 420 80M130 0C130 90 210 90 210 150S290 220 290 300' stroke-width='9'/%3E%3Cpath d='M0 220C70 220 90 260 130 300M130 0C130 0 90 40 0 40M210 150C300 170 340 40 420 40M210 150C200 220 60 170 0 220M420 220C360 220 330 190 290 230' stroke-width='4'/%3E%3C/svg%3E")
+    center;
+}
+.map-skeleton::after {
+  animation-iteration-count: 15;
+}
+.map-skeleton span {
+  position: absolute;
+  right: 10px;
+  width: 31px;
+  border-radius: 4px;
+  background: #fff;
+}
+.map-skeleton-zoom {
+  top: 10px;
+  height: 60px;
+}
+.map-skeleton .map-skeleton-mode {
+  top: 10px;
+  right: 52px;
+  width: 95px;
+  height: 31px;
+}
+
+/* A chosen route takes the colour of its line on the map. */
+.route-card {
+  border: 1px solid var(--color-slate-300);
+  background: var(--color-white);
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+.route-card:hover {
+  border-color: var(--route);
+  box-shadow: 0 4px 14px rgb(23 33 43 / 0.12);
+}
+.route-card-selected {
+  border-color: var(--route);
+  background: color-mix(in srgb, var(--route) var(--tint, 6%), var(--color-white));
+  box-shadow: inset 0 0 0 1.5px var(--route);
+}
+.route-card-selected:hover {
+  box-shadow:
+    inset 0 0 0 1.5px var(--route),
+    0 4px 14px rgb(23 33 43 / 0.12);
+}
+/* It drives the whole road once, when the route is chosen. */
+.road-truck {
+  --color-ink: #17212b;
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: #fff;
+  box-shadow: 0 1px 4px rgb(23 33 43 / 0.4);
+  translate: -100% -50%;
+  opacity: 0;
+  animation: road-truck 1.8s cubic-bezier(0.45, 0, 0.3, 1);
+}
+@keyframes road-truck {
+  0% {
+    left: 0;
+    translate: 0 -50%;
+    opacity: 1;
+  }
+  88% {
+    left: 100%;
+    translate: -100% -50%;
+    opacity: 1;
+  }
+}
+
+/* The panel draws the bars. The thumb is a line through them with a knob at the bottom, and all of it can be dragged. */
+.heat-slider {
+  --thumb:
+    radial-gradient(circle at 50% calc(100% - 13px), var(--color-ink) 7.5px, var(--color-white) 8px 11px, transparent 11.5px),
+    linear-gradient(var(--color-ink), var(--color-ink)) center 16px / 2.5px calc(100% - 34px) no-repeat;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+}
+.heat-slider::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+.heat-slider::-moz-range-track {
+  height: 100%;
+  background: transparent;
+}
+.heat-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--thumb);
+}
+.heat-slider::-moz-range-thumb {
+  width: 24px;
+  height: 100%;
+  border: 0;
+  border-radius: 8px;
+  background: var(--thumb);
+}
+/* The focus ring goes around the thumb. Around the whole track it would cross the text above. */
+.heat-slider:focus-visible {
+  outline: none;
+}
+.heat-slider:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-go);
+}
+.heat-slider:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--color-go);
+}
+
+/* Below: elements that MapLibre creates, outside React. */
+
+#map canvas {
+  transition: opacity 0.2s;
+}
+
+.end-pin {
+  --color-ink: #17212b;
+  background: var(--color-ink);
+  color: #fff;
+  font: 700 12px/1 var(--font-sans);
+  padding: 6px 9px 4px;
+  border-radius: 6px;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+}
+
+.route-tag {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--color-white);
+  color: var(--color-ink);
+  font: 700 13px/1 var(--font-sans);
+  padding: 3px 9px 3px 3px;
+  border: 0;
+  border-radius: 7px;
+  box-shadow: 0 1px 5px rgb(23 33 43 / 0.4);
+  cursor: pointer;
+}
+.route-tag b {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding-top: 2px;
+  border-radius: 5px;
+  color: var(--color-on-route);
+}
+
+.fit-button svg {
+  display: block;
+  width: 18px;
+  margin: auto;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The halo has the colour of the weather the truck is in. */
+.truck-marker {
+  --color-ink: #17212b;
+  width: 60px;
+  height: 60px;
+  pointer-events: none; /* clicks go to the checkpoint under it */
+}
+.truck-marker svg {
+  display: block;
+  filter: drop-shadow(0 1px 2px rgb(23 33 43 / 0.45));
+}
+.truck-marker .halo {
+  fill: rgb(255 255 255 / 0.72);
+  stroke: var(--risk, #fff);
+  stroke-width: 4;
+  transition: stroke 300ms;
+}
+.truck-marker .trailer {
+  fill: #fff;
+  stroke: var(--color-ink);
+  stroke-width: 1.8;
+}
+.truck-marker .ribs {
+  stroke: #b8c2cc;
+  stroke-width: 1.2;
+}
+.truck-marker .mirrors {
+  stroke: var(--color-ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.truck-marker .cab {
+  fill: var(--color-sign-go);
+  stroke: var(--color-ink);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.truck-marker .glass {
+  fill: #d7ecf7;
+}
+
+.checkpoint-info {
+  font: 14px/1.45 var(--font-sans);
+  color: var(--color-ink);
+  display: grid;
+  gap: 2px;
+}
+.checkpoint-info strong {
+  padding-right: 26px; /* the close button */
+}
+.checkpoint-info .risk-badge {
+  justify-self: start;
+  margin: 4px 0;
+  padding: 5px 9px 3px; /* the letters sit high in this font */
+  line-height: 1;
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: pre;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2);
+}
+.checkpoint-info .reason {
+  margin-top: 2px;
+  color: var(--color-slate-600);
+}
+/* "#map" makes these win over MapLibre's own CSS, which loads later. */
+#map .maplibregl-popup:not(.cell-tip) .maplibregl-popup-content {
+  padding: 14px 16px 12px;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgb(23 33 43 / 0.28);
+}
+/* 5px inside the corner, so its 7px radius runs parallel to the popup's 12px. */
+#map .maplibregl-popup-close-button {
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 3px 0 0; /* the cross sits high in this font */
+  border-radius: 7px;
+  font-size: 18px;
+  line-height: 1;
+}
+#map .maplibregl-popup-close-button:hover {
+  background: var(--color-slate-200);
+}
+.checkpoint-open .route-tag {
+  visibility: hidden;
+}
+
+.cell-tip .maplibregl-popup-content {
+  padding: 6px 9px;
+  font: 12px/1.4 var(--font-sans);
+  pointer-events: none;
+}
+
+:root[data-theme='dark'] {
+  body {
+    color-scheme: dark;
+  }
+  .skeleton,
+  .map-skeleton {
+    --shimmer: rgb(255 255 255 / 0.07);
+  }
+  .map-skeleton {
+    --land: #1a232d;
+  }
+  .map-skeleton::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgb(26 35 45 / 0.85); /* over the pale roads */
+  }
+  .route-card {
+    --tint: 16%;
+  }
+  .route-card:hover,
+  .route-card-selected {
+    border-color: color-mix(in srgb, var(--route) 75%, #fff);
+  }
+  .route-card-selected {
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--route) 75%, #fff);
+  }
+  /* The darkest colours need an edge on a dark page. */
+  .risk-dot,
+  .risk-bar,
+  .route-badge {
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22);
+  }
+  #map .maplibregl-popup-content,
+  #map .maplibregl-ctrl-group,
+  #map .maplibregl-ctrl-attrib {
+    background: var(--color-white);
+    color: var(--color-ink);
+  }
+  #map .maplibregl-ctrl-attrib a {
+    color: var(--color-slate-700);
+  }
+  #map .maplibregl-ctrl-attrib-button {
+    filter: invert(1);
+  }
+  /* What floats over the dark map needs an edge, because a shadow doesn't show there. */
+  .on-map,
+  .route-tag,
+  #map .maplibregl-ctrl-group,
+  #map .maplibregl-ctrl-attrib,
+  #map .maplibregl-popup:not(.cell-tip) .maplibregl-popup-content {
+    outline: 1px solid var(--color-slate-300);
+  }
+  #map .maplibregl-popup-close-button {
+    color: var(--color-ink);
+  }
+  #map .maplibregl-ctrl-group button + button {
+    border-color: var(--color-slate-300);
+  }
+  #map .maplibregl-ctrl-icon {
+    filter: invert(1);
+  }
+  #map .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+  #map .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+  #map .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+    border-top-color: var(--color-white);
+  }
+  #map .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+  #map .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+  #map .maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+    border-bottom-color: var(--color-white);
+  }
+  #map .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+    border-right-color: var(--color-white);
+  }
+  #map .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+    border-left-color: var(--color-white);
+  }
+}
+
+@media (pointer: coarse) {
+  #map .maplibregl-ctrl-group button,
+  #map .maplibregl-popup-close-button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
