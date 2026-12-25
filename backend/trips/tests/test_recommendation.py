@@ -62,8 +62,15 @@ def test_the_reason_covers_every_other_route():
     result = recommend([score("A", 10, low=70, severe=30), score("B", 11, low=100), score("C", 13, low=100)])
     assert result.order == [1, 2, 0]
     assert result.reason == (
-        "Route B has fewer Severe miles (0) than Route A (30 more) "
-        "and is equally safe but faster (11 h 0 min, against 13 h 0 min on Route C)."
+        "Route B has fewer Severe miles (0) than Route A (30 more). Route C is Low too, but slower (13 h 0 min)."
+    )
+
+
+def test_a_low_route_beats_a_moderate_one_and_a_slower_low_one():
+    result = recommend([score("A", 7, low=90, moderate=10), score("B", 8, low=100), score("C", 9, low=100)])
+    assert result.reason == (
+        "Route B is Low all the way, unlike Route A (10 Moderate miles). "
+        "Route C is Low too, but slower (9 h 0 min)."
     )
 
 

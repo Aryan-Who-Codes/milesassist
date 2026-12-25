@@ -1,14 +1,116 @@
 # MilesAssist
 
-**Dodge the storm, not the deadline.** Weather-aware truck routing.
+**Dodge the storm, not the deadline.** It picks a truck route by the weather you will meet on the way, not the weather outside right now.
 
-**[Open the live app](https://milesassist.onrender.com)** and choose "Use an example trip". The free server sleeps when nobody uses it, so the first plan can take a minute.
+**[Open the live app](https://milesassist.onrender.com)** and press "Use an example trip". The free server sleeps when nobody uses it, so the first plan can take a minute.
 
-Enter a trip, a departure time and the load. The app finds three truck routes, looks up the forecast along each one for the hour the truck gets there, rates the risk from Low to No Travel, and recommends a route. The map also shows how the weather around the routes changes over the next 48 hours.
+[![CI](https://github.com/Aryan-Who-Codes/milesassist/actions/workflows/ci.yml/badge.svg)](https://github.com/Aryan-Who-Codes/milesassist/actions/workflows/ci.yml)
 
-It is a Django REST API and a React + TypeScript page with a MapLibre map. Routes and place search come from TomTom, weather from Open-Meteo, the map from OpenFreeMap, and the satellite photos from the USGS. There is no login and no database.
+![The truck drives Route B from Denver to Salt Lake City, hour by hour, while the squares near Cheyenne turn yellow and red](docs/storm.gif)
 
-![A plan from Denver to Salt Lake City: the recommended route, how long it stays calm, and the map with three routes, checkpoints, heatmap and slider](docs/screenshot.png)
+This is a real plan for Sunday, December 27. The fastest way goes past Cheyenne, where the forecast gets as bad as No Travel close to the road. Route B stays Low from start to end and takes 28 minutes longer, so the app says: take Route B.
+
+A normal weather app can't tell you that. It shows a city at a time. A truck is in a different place every hour, so each point on the road needs the forecast for the hour the truck gets there.
+
+## What you do and what you get
+
+![Typing Denver and Salt Lake City, choosing the load, and getting the plan](docs/plan.gif)
+
+You give it a start, an end, a departure time and the load. You get up to three truck routes with a rating for every mile, one recommendation and the reason for it. Every rating can be opened, down to the number behind it:
+
+![The checkpoints of Route A that are Moderate or worse. Mile 125 is open and says: wind 34.9 mph is Moderate](docs/checkpoint.jpg)
+
+And because trucks also drive at night:
+
+![The same plan in dark colours](docs/dark.jpg)
+
+## The brief, and where to find it
+
+| The brief asks for | In the app | In the code |
+| --- | --- | --- |
+| Three truck routes | The cards and the lines on the map | `routing.py` |
+| Checkpoints along each route | The dots, and "Show all checkpoints" | `sampling.py` |
+| Weather at the arrival time of each checkpoint | Open a checkpoint | `weather.py`, `forecast.py` |
+| Risk from Low to No Travel, with the load rules | The colours, always with a letter too | `risk.py` |
+| A recommendation with a reason | The green sign and the "Why" below it | `recommendation.py` |
+| A heatmap with a 0 to 48 hour slider | The squares and the bars under the map | `corridor.py`, `MapController.ts` |
+
+It is a Django REST API and a React + TypeScript page with a MapLibre map. Routes and place search come from TomTom, weather from Open-Meteo, the map from OpenFreeMap, and the satellite photos from the USGS. There is no login and no database, because nothing has to be stored.
+
+## How a plan is made
+
+```mermaid
+flowchart LR
+    form["Trip form"] --> planner["Django<br>planner.py"]
+    planner <-->|"truck routes"| tomtom["TomTom"]
+    planner <-->|"hourly forecasts"| meteo["Open-Meteo"]
+    planner -->|"routes, ratings and heatmap in one answer"| page["Cards, table and map"]
+```
+
+`backend/trips/services` has one file per step, and `planner.py` calls them in this order:
+
+1. **Routes** (`routing.py`). TomTom suggests truck routes for the chosen departure time. If there are fewer than three, the server searches for more: past a point on each side of the first route, and for the shortest road. Those get the badge "Extra option". A route that is 90% the same road as another one is left out. If there really are only one or two ways to go, the app says so.
+2. **Checkpoints** (`sampling.py`). One every 10, 25 or 50 miles, plus the start and the end. The arrival times come from TomTom's travel times along the road, not from an average speed.
+3. **Weather** (`weather.py`, `forecast.py`). Each checkpoint gets the forecast for the time the truck is there. Wind is read between the two full hours around it. Rain and snow are the total of the hour it falls in.
+4. **Risk** (`risk.py`, `summary.py`). The worst of wind, rain and snow counts, after the two load rules.
+5. **Recommendation** (`recommendation.py`). Fewest No Travel miles, then fewest Severe miles, fewest High miles, lowest average risk and shortest time. Each point only counts when the ones before it are equal. The reason names the other routes and says where each one lost.
+6. **Heatmap** (`corridor.py`). A grid of squares around the routes, each with its risk for every hour from 0 to 48.
+
+In the frontend, `App.tsx` holds the page, `map/MapController.ts` has everything that touches the map, and `lib/` has small functions without React.
+
+## Risk levels
+
+| | Low | Moderate | High | Severe | No Travel |
+| --- | --- | --- | --- | --- | --- |
+| Wind, mph | under 25 | from 25 | from 35 | from 45 | from 55 |
+| Rain, in/hr | under 0.10 | from 0.10 | from 0.25 | 0.50 to 1.00 | over 1.00 |
+| Snow, in/hr | under 0.5 | from 0.5 | from 1 | 2 to 3 | over 3 |
+
+With more than 40,000 lb, High wind counts as Severe. With more than 30,000 lb, Severe wind counts as No Travel.
+
+## Where the brief left room
+
+| Question | What I did |
+| --- | --- |
+| What is 34.6 mph, between "25–34" and "35–44"? | The ranges have no gaps. A level starts at its first number, so 34.6 is still Moderate. |
+| Rain of exactly 0.25 in/hr is in two rows. | A value on the line gets the higher level. |
+| Is the load the cargo or the whole truck? | The cargo. "Over 30,000 lb" means more than 30,000, so exactly 30,000 is not over. |
+| Where do No Travel miles rank? | First, before Severe miles. If every route has some, the app says not to go. |
+| When does travel time decide? | Only when the weather risk is exactly equal, because the brief puts it last. That is common in calm weather, when every route is Low all the way. When a slower route wins, the app says how much longer it takes. |
+| How many miles does a checkpoint stand for? | The road halfway to the checkpoint before and after it. |
+| Wind or gusts? | The ratings use steady wind, because the brief says wind speed. Gusts are shown, and the app warns when they reach 45 mph. |
+| What if the truck is too heavy? | Over 80,000 lb with cargo, the app warns that this is above the normal US limit and may need a permit. It still plans the trip, because permits exist. |
+| Whose clock is the departure time? | The clock at the origin. |
+| How heavy is the truck? | The form starts with a typical dry van, 32,000 lb, and a heavy load of 42,000 lb. Everybody passes that step before the first plan, and a forgotten load can only make the ratings stricter. The empty weight can also be cleared. With a weight, TomTom avoids roads with weight limits, and that can change the trip: Chicago to Dallas went from 968 to 1,130 miles with a 74,000 lb truck. |
+
+## When something goes wrong
+
+Three outside services have to answer for one plan, so I spent time on what happens when one doesn't.
+
+| What happens | What the driver sees |
+| --- | --- |
+| A service is slow or down | The server tries once more. Then the page names the service that failed and offers "Try again". The form keeps what was typed. |
+| Only the heatmap can't be loaded | The routes, the ratings and the recommendation still come, with a note that the map forecast is missing. |
+| Open-Meteo's limit per minute is reached | The server waits for the next minute instead of giving up. |
+| There are only one or two ways to go | The app says so and doesn't invent a third. |
+| Every route has No Travel weather | A red sign: "Do not travel at this time". The best route is called the least bad one, not a safe one. |
+| The free server is asleep | A message says it is waking up, and the form can be filled in meanwhile. |
+| The connection is lost | The open plan stays, with a warning that it can get old. |
+| The browser can't draw the map | The answer, the cards and the table work without it. |
+
+On the live site a plan for Denver to Salt Lake City took 4.5 seconds, and a 20-hour drive 7.8 seconds (December 25, 2026, server awake).
+
+## Why the slider is smooth
+
+The API sends the risk of all 49 hours at once, one digit per hour and square, so moving the slider needs no request. The slider talks to the map directly instead of going through React, and only the squares whose risk changed are painted again. On a laptop with Intel Iris Xe graphics it stays at 60 frames per second, also with the 209 squares and 889 checkpoints of New York to Los Angeles.
+
+The map can be switched to satellite photos or to dark colours. This only repaints the layers under the routes, so nothing is loaded again. Dark also turns the rest of the page dark, because a white panel next to a dark map would still dazzle at night. The dark colours are one block of variables in `frontend/src/index.css`, and the colours of the risks and the routes stay the same. The base map has no green, orange or red, because those colours mean weather risk here.
+
+The heatmap is made of squares because MapLibre's own heatmap layer shows how close together points are, not how bad they are. Ten calm points next to each other would glow more than one severe one.
+
+## A better time to leave
+
+When the recommended route has any risk, the app looks for a later start with less. The heatmap answer already holds the risk of every square for the next 48 hours, so the page follows each route through its squares, one possible departure hour at a time, and needs no extra request. The first hour with the lowest risk wins, and the faster route when two are equal. When the road is Low already, the app says until when it stays that way. Both are estimates from whole hours, so the tip only offers to plan that time, and the new plan gives the exact rating. The code is in `frontend/src/lib/betterDeparture.ts`.
 
 ## Run it on your computer
 
@@ -62,64 +164,6 @@ npm run lint
 
 The tests never call TomTom or Open-Meteo, so they need no key. GitHub runs all of them on every push. If Vitest on Windows says it "failed to find the runner", open the folder with a capital drive letter (`D:\`, not `d:\`).
 
-## How a plan is made
-
-```mermaid
-flowchart LR
-    form["Trip form"] --> planner["Django<br>planner.py"]
-    planner <-->|"truck routes"| tomtom["TomTom"]
-    planner <-->|"hourly forecasts"| meteo["Open-Meteo"]
-    planner -->|"routes, ratings and heatmap in one answer"| page["Cards, table and map"]
-```
-
-`backend/trips/services` has one file per step, and `planner.py` calls them in this order:
-
-1. **Routes** (`routing.py`). TomTom suggests truck routes for the chosen departure time. If there are fewer than three, the server searches for more: past a point on each side of the first route, and for the shortest road. Those get the badge "Extra option". A route that is 90% the same road as another one is left out. If there really are only one or two ways to go, the app says so.
-2. **Checkpoints** (`sampling.py`). One every 10, 25 or 50 miles, plus the start and the end. The arrival times come from TomTom's travel times along the road, not from an average speed.
-3. **Weather** (`weather.py`, `forecast.py`). Each checkpoint gets the forecast for the time the truck is there. Wind is read between the two full hours around it. Rain and snow are the total of the hour it falls in.
-4. **Risk** (`risk.py`, `summary.py`). The worst of wind, rain and snow counts, after the two load rules.
-5. **Recommendation** (`recommendation.py`). Fewest No Travel miles, then fewest Severe miles, fewest High miles, lowest average risk and shortest time. Each point only counts when the ones before it are equal. The reason is written in one sentence.
-6. **Heatmap** (`corridor.py`). A grid of squares around the routes, each with its risk for every hour from 0 to 48.
-
-In the frontend, `App.tsx` holds the page, `map/MapController.ts` has everything that touches the map, and `lib/` has small functions without React.
-
-## Risk levels
-
-| | Low | Moderate | High | Severe | No Travel |
-| --- | --- | --- | --- | --- | --- |
-| Wind, mph | under 25 | from 25 | from 35 | from 45 | from 55 |
-| Rain, in/hr | under 0.10 | from 0.10 | from 0.25 | 0.50 to 1.00 | over 1.00 |
-| Snow, in/hr | under 0.5 | from 0.5 | from 1 | 2 to 3 | over 3 |
-
-With more than 40,000 lb, High wind counts as Severe. With more than 30,000 lb, Severe wind counts as No Travel.
-
-## Where the brief left room
-
-| Question | What I did |
-| --- | --- |
-| What is 34.6 mph, between "25–34" and "35–44"? | The ranges have no gaps. A level starts at its first number, so 34.6 is still Moderate. |
-| Rain of exactly 0.25 in/hr is in two rows. | A value on the line gets the higher level. |
-| Is the load the cargo or the whole truck? | The cargo. "Over 30,000 lb" means more than 30,000, so exactly 30,000 is not over. |
-| Where do No Travel miles rank? | First, before Severe miles. If every route has some, the app says not to go. |
-| When does travel time decide? | Only when the weather risk is exactly equal, because the brief puts it last. That is common in calm weather, when every route is Low all the way. When a slower route wins, the app says how much longer it takes. |
-| How many miles does a checkpoint stand for? | The road halfway to the checkpoint before and after it. |
-| Wind or gusts? | The ratings use steady wind, because the brief says wind speed. Gusts are shown, and the app warns when they reach 45 mph. |
-| What if the truck is too heavy? | Over 80,000 lb with cargo, the app warns that this is above the normal US limit and may need a permit. It still plans the trip, because permits exist. |
-| Whose clock is the departure time? | The clock at the origin. |
-| How heavy is the truck? | The form starts with a typical dry van, 32,000 lb, and a heavy load of 42,000 lb. Everybody passes that step before the first plan, and a forgotten load can only make the ratings stricter. The empty weight can also be cleared. With a weight, TomTom avoids roads with weight limits, and that can change the trip: Chicago to Dallas went from 968 to 1,130 miles with a 74,000 lb truck. |
-
-## Why the slider is smooth
-
-The API sends the risk of all 49 hours at once, one digit per hour and square, so moving the slider needs no request. The slider talks to the map directly instead of going through React, and only the squares whose risk changed are painted again. On a laptop with Intel Iris Xe graphics it stays at 60 frames per second, also with the 209 squares and 889 checkpoints of New York to Los Angeles.
-
-The map can be switched to satellite photos or to dark colours. This only repaints the layers under the routes, so nothing is loaded again. Dark also turns the rest of the page dark, because a white panel next to a dark map would still dazzle at night. The dark colours are one block of variables in `frontend/src/index.css`, and the colours of the risks and the routes stay the same. The base map has no green, orange or red, because those colours mean weather risk here.
-
-The heatmap is made of squares because MapLibre's own heatmap layer shows how close together points are, not how bad they are. Ten calm points next to each other would glow more than one severe one.
-
-## A better time to leave
-
-When the recommended route has any risk, the app looks for a later start with less. The heatmap answer already holds the risk of every square for the next 48 hours, so the page follows each route through its squares, one possible departure hour at a time, and needs no extra request. The first hour with the lowest risk wins, and the faster route when two are equal. When the road is Low already, the app says until when it stays that way. Both are estimates from whole hours, so the tip only offers to plan that time, and the new plan gives the exact rating. The code is in `frontend/src/lib/betterDeparture.ts`.
-
 ## Limits
 
 - **Not an offline app.** Without a connection the page says so and keeps the open plan, but it can't plan a new trip or be opened again.
@@ -131,7 +175,10 @@ When the recommended route has any risk, the app looks for a later start with le
 - **Not for business use as it is.** Open-Meteo's free plan is for non-commercial use, so a real product needs the paid one. It also counts calls by IP address, and apps on Render share theirs, so the limit can come earlier there.
 - **One server process.** The caches and the limits per visitor live in its memory. A second one would need a shared cache such as Redis.
 
-## API
+## More detail
+
+<details>
+<summary><b>API</b>: three endpoints and an example</summary>
 
 | | |
 | --- | --- |
@@ -152,7 +199,10 @@ When the recommended route has any risk, the app looks for a later start with le
 
 `departure` is the clock time at the origin. `empty_weight_lb` is optional. The answer is described in `frontend/src/api/types.ts`, and a test checks those names against a real answer of the API. An error always looks like `{"error": {"code": "no_route", "message": "..."}}`, with a message that can be shown to the driver.
 
-## Checking the input
+</details>
+
+<details>
+<summary><b>Checking the input</b>: every field, twice</summary>
 
 Every field is checked twice: in the browser, so the driver sees the problem next to the field, and again on the server, which trusts nothing.
 
@@ -162,11 +212,17 @@ Every field is checked twice: in the browser, so the driver sees the problem nex
 - **Links** to a trip go through the same checks as the form. When the departure has passed, the form opens filled in and asks for a new time.
 - **Requests** over 10 KB are refused, and so is JSON with NaN or endless nesting.
 
-## Privacy
+</details>
+
+<details>
+<summary><b>Privacy</b>: what is sent where</summary>
 
 The TomTom key stays on the server. There are no accounts, no cookies and no tracking. The browser remembers the empty weight, the checkpoint distance and the map style, nothing else. A planned trip is also in the address of the page, after the `#`, so a reload, Back and Forward work and a link can be shared. Browsers don't send that part to any server. A trip that starts at "My location" is left out of the address. TomTom gets the search text and the two places, Open-Meteo gets points along the routes, and OpenFreeMap sees which part of the map is open, as does the USGS when the satellite photos are on. The server log has no visitor addresses and no search texts.
 
-## Deploy on Render
+</details>
+
+<details>
+<summary><b>Deploy on Render</b>: one Blueprint, one key</summary>
 
 1. Push the repository to GitHub.
 2. In Render, choose New → Blueprint and pick the repository. `render.yaml` describes both services.
@@ -175,6 +231,8 @@ The TomTom key stays on the server. There are no accounts, no cookies and no tra
 5. Set `NUM_PROXIES`. The limits per visitor need the visitor's own address, and Render does not say how many proxies are in front of the app. Set `GUNICORN_CMD_ARGS` to `--access-logfile - --access-logformat '%({x-forwarded-for}i)s'` for a moment, open the page, and count the addresses in the log from your own to the last one. Then remove the setting again.
 
 The free API goes to sleep after 15 minutes without visitors and needs about a minute to wake up. The page tells you while that happens. With your own domain, add it to `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` and the Content-Security-Policy in `render.yaml`.
+
+</details>
 
 ## What I would do next
 

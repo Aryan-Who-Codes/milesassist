@@ -86,8 +86,8 @@ def test_weather_is_read_at_the_time_the_truck_gets_there(services):
     assert plan["routes"][0]["id"] == "B"
     assert [r["id"] for r in plan["routes"] if r["fastest"]] == ["A"]
     assert plan["recommendation"]["reason"] == (
-        "Route B has fewer Severe miles (0) than Route A (50 more) "
-        "and is equally safe but faster (2 h 30 min, against 4 h 0 min on Route C)."
+        "Route B has fewer Severe miles (0) than Route A (50 more). "
+        "Route C is Low too, but slower (4 h 0 min)."
     )
     assert plan["recommendation"]["trade_off"] == "It takes 30 min longer than the fastest route (Route A)."
 

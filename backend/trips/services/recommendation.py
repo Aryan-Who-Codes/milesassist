@@ -92,7 +92,7 @@ def _all_low(losers: list[RouteScore]) -> str:
 
 
 def _why(winner: RouteScore, others: list[RouteScore], do_not_travel: bool) -> str:
-    """One sentence that says where each of the other routes lost. `others` is sorted, best first."""
+    """Says where each of the other routes lost. `others` is sorted, best first."""
     parts, left = [], others
     for step in WEATHER_STEPS:
         losers = sorted((route for route in left if step.value(route) > step.value(winner)), key=step.value)
@@ -102,6 +102,12 @@ def _why(winner: RouteScore, others: list[RouteScore], do_not_travel: bool) -> s
             parts.append(_all_low(losers) if all_low else _less_risk(step, winner, losers))
 
     slower = [route for route in left if route.duration_s > winner.duration_s]
+    if slower and parts and AVERAGE.value(winner) == 0:
+        # they tie with a winner that is Low all the way, so they are too
+        names = _join([route.label for route in slower])
+        times = _join([format_duration(route.duration_s) for route in slower])
+        also = f" {names} {'is' if len(slower) == 1 else 'are'} Low too, but slower ({times})."
+        return f"{winner.label} {_join(parts)}.{also}"
     if slower:
         # nothing is safe in No Travel weather, so don't use that word there
         tie = "has the same weather risk but is faster" if do_not_travel else "is equally safe but faster"
