@@ -86,7 +86,7 @@ export default function App() {
             <header className="flex items-center gap-3.5">
               <img src="/favicon.svg" alt="" className="h-13 w-13" />
               <div>
-                <h1 className="text-[1.75rem] leading-none font-extrabold tracking-tight">Clearhaul</h1>
+                <h1 className="text-[1.75rem] leading-none font-extrabold tracking-tight">MilesAssist</h1>
                 <p className="mt-1 text-[15px] leading-tight text-slate-600">Weather-aware truck routing</p>
               </div>
             </header>

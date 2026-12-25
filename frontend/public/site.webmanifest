@@ -1,6 +1,6 @@
 {
-  "name": "Clearhaul: weather-aware truck routing",
-  "short_name": "Clearhaul",
+  "name": "MilesAssist: weather-aware truck routing",
+  "short_name": "MilesAssist",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

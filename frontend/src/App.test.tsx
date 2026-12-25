@@ -236,7 +236,7 @@ describe('the browser history', () => {
     await planExampleTrip()
     await screen.findByRole('heading', { name: 'Take Route B' })
     expect(readTripHash(location.hash)?.destination?.title).toBe('Salt Lake City, UT')
-    expect(document.title).toBe('Denver, CO to Salt Lake City, UT | Clearhaul')
+    expect(document.title).toBe('Denver, CO to Salt Lake City, UT | MilesAssist')
 
     history.back()
     expect(await screen.findByRole('button', { name: 'Plan route' })).toBeTruthy()

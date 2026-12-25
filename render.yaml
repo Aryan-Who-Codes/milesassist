@@ -1,8 +1,8 @@
 # Render Blueprint: the Django API and the React site, both on the free plan.
-# Render asks for the values marked "sync: false". See "Deploy on Render" in README.md.
+# Render asks for the TomTom key, marked "sync: false". See "Deploy on Render" in README.md.
 services:
   - type: web
-    name: clearhaul-api
+    name: milesassist-api
     runtime: python
     plan: free
     region: ohio
@@ -19,12 +19,12 @@ services:
       - key: TOMTOM_API_KEY
         sync: false
       - key: CORS_ALLOWED_ORIGINS # the address of the site below
-        sync: false
+        value: https://milesassist.onrender.com
       - key: NUM_PROXIES
         value: "1"
 
   - type: web
-    name: clearhaul
+    name: milesassist
     runtime: static
     rootDir: frontend
     autoDeployTrigger: checksPass
@@ -34,7 +34,7 @@ services:
       - key: NODE_VERSION
         value: 24.24.0
       - key: VITE_API_URL # the address of the API above, built into the JavaScript
-        sync: false
+        value: https://milesassist-api.onrender.com
     headers:
       - path: /*
         name: Content-Security-Policy

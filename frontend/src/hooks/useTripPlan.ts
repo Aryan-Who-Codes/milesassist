@@ -19,7 +19,7 @@ interface Callbacks {
   onForm: (values: TripFormValues | null) => void // back to the form, filled in when the values are known
 }
 
-const APP_NAME = 'Clearhaul'
+const APP_NAME = 'MilesAssist'
 const pageTitle = document.title
 const entryId = () => (history.state as { id?: string } | null)?.id
 const withoutHash = () => location.pathname + location.search
