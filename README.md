@@ -8,23 +8,23 @@
 
 ![The truck drives Route B from Denver to Salt Lake City, hour by hour, while the squares near Cheyenne turn yellow and red](docs/storm.gif)
 
-This is a real plan for Sunday, December 27. The fastest way goes past Cheyenne, where the forecast gets as bad as No Travel close to the road. Route B stays Low from start to end and takes 28 minutes longer, so the app says: take Route B.
+This is a real plan for Sunday, December 27. The fastest way goes past Cheyenne, where the forecast gets as bad as No Travel close to the road. Route B stays Low from start to end and takes 21 minutes longer, so the app says: take Route B.
 
 A normal weather app can't tell you that. It shows a city at a time. A truck is in a different place every hour, so each point on the road needs the forecast for the hour the truck gets there.
 
 ## What you do and what you get
 
-![Typing Denver and Salt Lake City, choosing the load, and getting the plan](docs/plan.gif)
+![Typing Denver and Salt Lake City, choosing the departure, and getting the plan](docs/plan.gif)
 
 You give it a start, an end, a departure time and the load. You get up to three truck routes with a rating for every mile, one recommendation and the reason for it. Every rating can be opened, down to the number behind it:
 
-![The checkpoints of Route A that are Moderate or worse. Mile 125 is open and says: wind 34.9 mph is Moderate](docs/checkpoint.jpg)
+![The checkpoints of Route A that are Moderate or worse. Mile 250 is open and says: wind 26.5 mph is Moderate](docs/checkpoint.jpg)
 
-"Ride along" puts the camera behind the truck. Here it takes Route A, the one the app advises against, so you can see what waits at Laramie. The higher the block, the worse the weather at that hour:
+"Ride along" puts the camera behind the truck. Here it takes Route A, the one the app advises against, so you can see what waits around Laramie and Rawlins. The higher the block, the worse the weather at that hour:
 
-![The camera follows the truck on Route A past red and yellow blocks of bad weather](docs/ride.gif)
+![The camera follows the truck on Route A past yellow blocks of bad weather](docs/ride.gif)
 
-On a phone everything is one column, in the order you need it: the answer, the map with its slider, then the routes to compare. Next to the hour the page says if the truck is in daylight, twilight or the dark (large screens only). In the checkpoint table the wind, rain and snow move into the opened row, so nothing has to be scrolled sideways.
+On a phone everything is one column, in the order you need it: the answer, the map with its slider, then the routes to compare. Next to the hour a large screen also says if the truck is in daylight, twilight or the dark. In the checkpoint table the wind, rain and snow move into the opened row, so nothing has to be scrolled sideways.
 
 ![Three phone screens: the recommendation, the map with the slider, and the route cards](docs/phone.jpg)
 
@@ -40,7 +40,7 @@ And because trucks also drive at night:
 | Checkpoints along each route | The dots, and "Show all checkpoints" | `sampling.py` |
 | Weather at the arrival time of each checkpoint | Open a checkpoint | `weather.py`, `forecast.py` |
 | Risk from Low to No Travel, with the load rules | The colours, always with a letter too | `risk.py` |
-| A recommendation with a reason | The green sign and the "Why" below it | `recommendation.py` |
+| A recommendation with a reason | The big card and the "Why" below it | `recommendation.py` |
 | A heatmap with a 0 to 48 hour slider | The squares and the bars under the map | `corridor.py`, `MapController.ts` |
 
 It is a Django REST API and a React + TypeScript page with a MapLibre map. Routes and place search come from TomTom, a list of towns from GeoNames, weather from Open-Meteo, official warnings from the US National Weather Service, the map from OpenFreeMap, and the satellite photos from Sentinel-2 cloudless by EOX. There is no login and no database, because nothing has to be stored.
@@ -85,12 +85,13 @@ With more than 40,000 lb, High wind counts as Severe. With more than 30,000 lb, 
 | Is the load the cargo or the whole truck? | The cargo. "Over 30,000 lb" means more than 30,000, so exactly 30,000 is not over. |
 | Where do No Travel miles rank? | First, before Severe miles. If every route has some, the app says not to go. |
 | When does travel time decide? | Only when the weather risk is exactly equal, because the brief puts it last. That is common in calm weather, when every route is Low all the way. When a slower route wins, the app says how much longer it takes. |
+| Can a longer route win only because it is longer? | Yes. The brief ranks by average risk, and the same risky miles on a longer road give a lower average. I kept the rule, and the app says when that is the reason. |
 | How many miles does a checkpoint stand for? | The road halfway to the checkpoint before and after it. |
 | Wind or gusts? | The ratings use steady wind, because the brief says wind speed. Gusts are shown, and the app warns when they reach 45 mph. |
 | What if the truck is too heavy? | Over 80,000 lb with cargo, the app warns that this is above the normal US limit and may need a permit. It still plans the trip, because permits exist. |
 | How fast does the truck drive? | At most 68 mph, because many fleets limit their trucks to 65 to 70. Without that TomTom let a 74,000 lb truck average 72 mph from Chicago to Dallas, and a truck that is too early also gets the weather of the wrong hour. |
 | Whose clock is the departure time? | The clock at the origin. |
-| How heavy is the truck? | The form starts with a typical dry van, 32,000 lb, and a heavy load of 42,000 lb. Everybody passes that step before the first plan, and a forgotten load can only make the ratings stricter. The empty weight can also be cleared. With a weight, TomTom avoids roads with weight limits, and that can change the trip: Chicago to Dallas went from 968 to 1,056 miles with a 74,000 lb truck. |
+| How heavy is the truck? | The form starts with a typical dry van, 32,000 lb, and a heavy load of 42,000 lb. The form shows the load above the button, and a forgotten one can only make the ratings stricter. The empty weight can also be cleared. With a weight, TomTom avoids roads with weight limits, and that can change the trip: Chicago to Dallas went from 968 to 1,056 miles with a 74,000 lb truck. |
 
 ## When something goes wrong
 
@@ -102,7 +103,7 @@ Three outside services have to answer for one plan, so I spent time on what happ
 | Only the heatmap can't be loaded | The routes, the ratings and the recommendation still come, with a note that the map forecast is missing. |
 | Open-Meteo's limit per minute is reached | The server waits for the next minute instead of giving up. |
 | There are only one or two ways to go | The app says so and doesn't invent a third. |
-| Every route has No Travel weather | A red sign: "Do not travel at this time". The best route is called the least bad one, not a safe one. |
+| Every route has No Travel weather | A red card: "Do not travel at this time". The best route is called the least bad one, not a safe one. |
 | The free server is asleep | A message says it is waking up, and the form can be filled in meanwhile. |
 | The Weather Service doesn't answer | The plan stays as it is, without official warnings. |
 | The connection is lost | The open plan stays, with a warning that it can get old. |
@@ -114,7 +115,7 @@ On the live site a plan for Denver to Salt Lake City took 4.5 seconds, and a 20-
 
 The API sends the risk of all 49 hours at once, one digit per hour and square, so moving the slider needs no request. The slider talks to the map directly instead of going through React, and only the squares whose risk changed are painted again. On a laptop with Intel Iris Xe graphics it stays at 60 frames per second, also with the 209 squares and 889 checkpoints of New York to Los Angeles.
 
-The map can be switched to satellite photos or to dark colours. This only repaints the layers under the routes, so nothing is loaded again. Dark also turns the rest of the page dark, because a white panel next to a dark map would still dazzle at night. The dark colours are one block of variables in `frontend/src/index.css`, and the colours of the risks and the routes stay the same. The base map has no green, orange or red, because those colours mean weather risk here.
+The map can be switched to satellite photos or to dark colours. This only repaints the layers under the routes, so nothing is loaded again. Dark also turns the rest of the page dark, because a white panel next to a dark map would still dazzle at night. The dark colours are one block of variables in `frontend/src/index.css`, and each risk keeps its colour. Only No Travel gets a lighter purple there, because the dark one would disappear on a dark map. The drawn map is grey, because green, yellow and red mean weather risk here. "Hide panels" leaves only the map.
 
 In 3D the squares above Low stand up, one step higher for every risk level. The truck is made of boxes too (`map/truckModel.ts`), and the squares right around it stay flat, because otherwise the storm would hide it. The camera follows it with a small delay, so it turns softly, and lets go as soon as somebody drags the map. On the same laptop the ride runs at about 57 frames per second. Whoever asked their device for less motion gets jumps instead of a ride.
 
@@ -188,7 +189,7 @@ The tests never call an outside service, so they need no key. GitHub runs all of
 
 - **Not an offline app.** Without a connection the page says so and keeps the open plan, but it can't plan a new trip or be opened again.
 - **Breaks are not in the ratings.** The app says when you arrive with the breaks, but each checkpoint is rated for a drive without stops.
-- **US only.** With Canada switched on, TomTom put "Cheyenne Way, Ontario" above "Cheyenne, WY".
+- **US only.** With Canada switched on, TomTom put "Cheyenne Way, Ontario" above "Cheyenne, WY". A route between two US cities can still cross Canada, like Buffalo to Detroit, and then the app says so.
 - **Small places need their whole name.** TomTom's geocoder does not complete words: "Denv" gives it Dent, Missouri. So the server has its own list of the 7,512 US towns with 5,000 people or more and finds those while you type. TomTom adds the rest, addresses and ZIP codes.
 - **About 13 days ahead.** The forecast covers 16 days and has to reach past the trip and the 48 hours of the heatmap.
 - **Free weather calls.** Open-Meteo allows 10,000 a day and 600 a minute, and counts every point on the map as one. Dallas to Fort Worth costs about 50, Denver to Salt Lake City 125, New York to Los Angeles 380, or 870 with a checkpoint every 10 miles. Answers are kept for an hour. When the limit per minute is reached, the server waits for the next minute instead of giving up.
@@ -264,4 +265,4 @@ The free API goes to sleep after 15 minutes without visitors and needs about a m
 
 ## Use of AI
 
-I built this with Claude Code. I gave it the brief and my rules, and made the product decisions, such as starting the form with typical values, and using only free services. Claude wrote most of the code, the tests and this README, and tried the app in a browser. More AI reviewers then looked for problems in the code, the design and the wording, and their findings were worked in.
+I built this with Claude Code. The first commit is large because it holds the whole first version, which was put on GitHub once it worked. The commits after it are the changes since then. I gave it the brief and my rules, and made the product decisions, such as starting the form with typical values, and using only free services. Claude wrote most of the code, the tests and this README, and tried the app in a browser. More AI reviewers then looked for problems in the code, the design and the wording, and their findings were worked in.
