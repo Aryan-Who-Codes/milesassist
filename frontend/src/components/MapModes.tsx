@@ -29,18 +29,14 @@ export function MapModes({ mode, onPick }: { mode: MapMode; onPick: (mode: MapMo
         aria-expanded={open}
         aria-label={`Map style: ${current.label}`}
         onClick={() => setOpen(!open)}
-        className="on-map flex h-[31px] items-center gap-1.5 rounded bg-white px-2.5 text-sm font-bold shadow-[0_0_0_2px_rgb(0_0_0/0.1)] hover:bg-slate-100 pointer-coarse:h-11"
+        className="on-map flex h-[31px] items-center gap-1.5 rounded-lg bg-white px-2.5 text-sm font-semibold shadow-[0_1px_6px_rgb(0_0_0/0.18)] hover:bg-slate-100 pointer-coarse:h-11"
       >
         <Icon name={current.icon} className="h-[18px] w-[18px]" />
-        <span className="pt-0.5">{current.label}</span>
+        <span>{current.label}</span>
         <Icon name="down" className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div
-          role="group"
-          aria-label="Map style"
-          className="on-map absolute right-0 mt-1.5 w-40 rounded-lg bg-white p-1 shadow-lg ring-1 ring-black/10"
-        >
+        <div role="group" aria-label="Map style" className="on-map absolute right-0 mt-1.5 w-40 rounded-xl bg-white p-1 shadow-lg">
           {MAP_MODES.map(({ value, label, icon }) => (
             <button
               key={value}
@@ -55,7 +51,7 @@ export function MapModes({ mode, onPick }: { mode: MapMode; onPick: (mode: MapMo
               }`}
             >
               <Icon name={icon} className="h-5 w-5" />
-              <span className="pt-0.5">{label}</span>
+              <span>{label}</span>
               {value === mode && <Icon name="check" className="ml-auto h-4 w-4 text-go" />}
             </button>
           ))}

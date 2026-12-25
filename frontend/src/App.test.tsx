@@ -11,7 +11,7 @@ import { readTripHash, tripHash } from './lib/tripLink'
 import { makePlan } from './test/plan'
 
 const { map } = vi.hoisted(() => ({
-  map: { setHour: vi.fn(), focusCheckpoint: vi.fn(), startRide: vi.fn(), stopRide: vi.fn(), broken: false },
+  map: { setHour: vi.fn(), focusCheckpoint: vi.fn(), startRide: vi.fn(), stopRide: vi.fn(), showCountry: vi.fn(), broken: false },
 }))
 
 vi.mock('./api/client', async (original) => ({ ...(await original<object>()), planTrip: vi.fn(), pingServer: vi.fn() }))
@@ -43,11 +43,11 @@ async function planExampleTrip() {
     </QueryClientProvider>,
   )
   await user.click(screen.getByRole('button', { name: 'Use an example trip' }))
-  await user.click(screen.getByRole('button', { name: 'Plan route' }))
+  await user.click(screen.getByRole('button', { name: 'See routes' }))
   return user
 }
 
-const isFormOpen = () => screen.queryByRole('button', { name: 'Plan route' }) !== null
+const isFormOpen = () => screen.queryByRole('button', { name: 'See routes' }) !== null
 
 describe('planning a trip', () => {
   it('shows progress, then the answer', async () => {
@@ -60,10 +60,10 @@ describe('planning a trip', () => {
     answer(makePlan())
     expect(await screen.findByRole('heading', { name: 'Take Route B' })).toBeTruthy()
     expect(within(screen.getByLabelText('Recommendation')).getByText('Low weather risk the whole way.')).toBeTruthy()
-    expect(screen.getByText(/Why: Route B has fewer Severe miles/)).toBeTruthy()
+    expect(screen.getByText(/Route B has fewer Severe miles/)).toBeTruthy()
     const [first, second] = within(screen.getByLabelText('Route options')).getAllByRole('button')
-    expect(first.textContent).toMatch(/Recommended.*Route B.*30 min slower/)
-    expect(second.textContent).toMatch(/Route A.*Low 50 mi.*Severe 50 mi.*Avg risk 1.50 of 4.*Fastest/)
+    expect(first.textContent).toMatch(/Route B.*Recommended.*30 min slower/)
+    expect(second.textContent).toMatch(/Route A.*Fastest.*Low 50 mi.*Severe 50 mi.*Avg risk 1.50 of 4/)
   })
 
   it('repeats the weight warning next to the answer', async () => {
@@ -72,10 +72,10 @@ describe('planning a trip', () => {
     await screen.findByRole('heading', { name: 'Take Route B' })
     expect(screen.queryByText(/may need a permit/)).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Edit' }))
-    await user.click(screen.getByRole('button', { name: /^2. Truck/ }))
+    await user.click(screen.getByRole('button', { name: /^Truck/ }))
     await user.click(screen.getByRole('button', { name: 'Near max 48,000' }))
     await user.click(screen.getByRole('button', { name: 'Reefer 35,000' }))
-    await user.click(screen.getByRole('button', { name: 'Plan route' }))
+    await user.click(screen.getByRole('button', { name: 'See routes' }))
     await screen.findByRole('heading', { name: 'Take Route B' })
     expect(screen.getAllByText(/together weigh 83,000 lb/).length).toBe(2) // in the folded form and with the answer
   })
@@ -190,7 +190,7 @@ describe('planning a trip', () => {
     vi.mocked(planTrip).mockResolvedValue(makePlan())
     const user = await planExampleTrip()
     expect(await screen.findByRole('heading', { name: 'Take Route B' })).toBeTruthy()
-    expect(screen.getByText('The map could not start.')).toBeTruthy()
+    expect(screen.getByText('The map could not start')).toBeTruthy()
     expect(screen.queryByRole('slider', { name: 'Forecast map' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Show all 2 checkpoints' }))
     await user.click(screen.getByRole('button', { name: 'Mile 100 details' }))
@@ -212,8 +212,25 @@ describe('planning a trip', () => {
     vi.mocked(planTrip).mockResolvedValue({ ...plan, destination: { ...plan.destination, timezone: 'America/New_York' } })
     await planExampleTrip()
     const [first] = within(await screen.findByLabelText('Route options')).getAllByRole('button')
-    expect(first.textContent).toMatch(/Arrives Sun11:00 AM EST/)
-    expect(first.textContent).toMatch(/Arrives Sun, 10:00 AM CST on the origin's clock/)
+    expect(first.textContent).toMatch(/Arrives 11:00 AM EST, Sun/)
+    expect(first.textContent).toMatch(/Sun, 10:00 AM CST on the origin's clock/)
+  })
+
+  it('gives it once when the two time zones have the same clock', async () => {
+    const plan = makePlan()
+    vi.mocked(planTrip).mockResolvedValue({ ...plan, destination: { ...plan.destination, timezone: 'America/Menominee' } })
+    await planExampleTrip()
+    const [first] = within(await screen.findByLabelText('Route options')).getAllByRole('button')
+    expect(first.textContent).toMatch(/Arrives 10:00 AM CST, Sun/)
+    expect(first.textContent).not.toMatch(/origin's clock/)
+  })
+
+  it('asks for another trip when there is no route, which is not an error', async () => {
+    vi.mocked(planTrip).mockRejectedValue(new ApiError('no_route', 'There is no truck route between these two places.'))
+    await planExampleTrip()
+    expect((await screen.findByText('No truck route found')).closest('[role]')?.getAttribute('role')).toBe('status')
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    expect(isFormOpen()).toBe(true)
   })
 
   it('says when the device is offline, and keeps the plan', async () => {
@@ -226,7 +243,8 @@ describe('planning a trip', () => {
     expect(screen.getByRole('heading', { name: 'Take Route B' })).toBeTruthy()
     onLine.mockReturnValue(true)
     fireEvent(window, new Event('online'))
-    expect(screen.queryByText('You are offline.')).toBeNull()
+    expect(screen.queryByText('You are offline')).toBeNull()
+    expect(screen.getByText('You are back online')).toBeTruthy()
     onLine.mockRestore()
   })
 
@@ -253,7 +271,7 @@ it('swaps the origin and the destination', async () => {
     </QueryClientProvider>,
   )
   await user.click(screen.getByRole('button', { name: 'Use an example trip' }))
-  await user.click(screen.getByRole('button', { name: /^Swap with origin/ }))
+  await user.click(screen.getByRole('button', { name: 'Swap origin and destination' }))
   expect(screen.getByLabelText<HTMLInputElement>('Origin').value).toBe('Salt Lake City, UT')
   expect(screen.getByLabelText<HTMLInputElement>('Destination').value).toBe('Denver, CO')
 })
@@ -276,7 +294,7 @@ describe('the browser history', () => {
     expect(document.title).toBe('Denver, CO to Salt Lake City, UT | MilesAssist')
 
     history.back()
-    expect(await screen.findByRole('button', { name: 'Plan route' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'See routes' })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Take Route B' })).toBeNull()
     expect(screen.getByLabelText<HTMLInputElement>('Origin').value).toBe('Denver, CO')
     expect(location.hash).toBe('')
@@ -284,6 +302,22 @@ describe('the browser history', () => {
     history.forward()
     expect(await screen.findByRole('heading', { name: 'Take Route B' })).toBeTruthy()
     expect(isFormOpen()).toBe(false)
+    expect(planTrip).toHaveBeenCalledOnce()
+  })
+
+  it('starts a new trip with an empty form, and Back returns to the plan', async () => {
+    vi.mocked(planTrip).mockResolvedValue(makePlan())
+    const user = await planExampleTrip()
+    await screen.findByRole('heading', { name: 'Take Route B' })
+    await user.click(screen.getByRole('button', { name: 'New trip' }))
+    expect(screen.queryByRole('heading', { name: 'Take Route B' })).toBeNull()
+    expect(screen.getByLabelText<HTMLInputElement>('Origin').value).toBe('')
+    expect(screen.getByLabelText<HTMLInputElement>('Destination').value).toBe('')
+    expect(location.hash).toBe('')
+    expect(map.showCountry).toHaveBeenCalledOnce()
+
+    history.back()
+    expect(await screen.findByRole('heading', { name: 'Take Route B' })).toBeTruthy()
     expect(planTrip).toHaveBeenCalledOnce()
   })
 
@@ -311,7 +345,7 @@ describe('the browser history', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(location.hash).toBe('')
     vi.mocked(planTrip).mockResolvedValue(makePlan())
-    await user.click(screen.getByRole('button', { name: 'Plan route' }))
+    await user.click(screen.getByRole('button', { name: 'See routes' }))
     await screen.findByRole('heading', { name: 'Take Route B' })
     expect(history.length).toBe(before)
   })

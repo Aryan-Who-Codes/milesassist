@@ -6,7 +6,7 @@ import { isLargeScreen } from '../lib/screen'
 import { Icon } from './Icon'
 import { RiskChip } from './RiskLabels'
 
-const CELL = 'px-2 py-2 first:pl-3 last:pr-3 pointer-coarse:py-3.5'
+const CELL = 'px-1 py-2.5 text-[12.5px] tracking-[-0.02em] first:pl-2.5 last:pr-2 pointer-coarse:py-3.5'
 const WIDE = `${CELL} hidden tabular-nums sm:table-cell` // on phones these are in the opened row
 
 function Details({ checkpoint: c, onShowMap }: { checkpoint: Checkpoint; onShowMap: () => void }) {
@@ -41,10 +41,10 @@ export function CheckpointToggle({ count, open, onToggle }: ToggleProps) {
       type="button"
       aria-expanded={open}
       onClick={onToggle}
-      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-slate-100 pt-0.5 text-[15px] font-bold hover:bg-slate-200"
+      className="flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl px-4 text-sm font-semibold"
     >
       {open ? 'Hide the checkpoints' : `Show all ${count} checkpoints`}
-      <Icon name="down" className={`-mt-0.5 h-5 w-5 transition-transform ${open ? 'rotate-180' : ''}`} />
+      <Icon name="down" className={`h-4.5 w-4.5 fold-arrow text-slate-600 transition ${open ? 'rotate-180' : ''}`} />
     </button>
   )
 }
@@ -67,7 +67,7 @@ export function CheckpointTable({ plan, route, selected, onSelect, onShowMap }: 
     const box = scrollerRef.current
     const row = selected === null ? null : box?.querySelector<HTMLElement>(`[data-index="${selected}"]`)
     if (!box || !row) return
-    box.scrollTop = Math.max(0, row.offsetTop - 110)
+    box.scrollTop = Math.max(0, row.offsetTop - 70)
     // Phones stay at the map, where the checkpoint was tapped.
     if (isLargeScreen()) box.scrollIntoView({ block: 'nearest' })
   }, [selected])
@@ -80,54 +80,55 @@ export function CheckpointTable({ plan, route, selected, onSelect, onShowMap }: 
   const riskyCount = route.checkpoints.filter((c) => c.risk !== 'low').length
   const canFilter = riskyCount > 0 && riskyCount < route.checkpoints.length
   return (
-    <section aria-labelledby={titleId}>
-      <h2 id={titleId} className="text-lg font-bold">
+    <section aria-labelledby={titleId} className="px-1.5 pb-1.5">
+      <h2 id={titleId} className="sr-only">
         {route.label}: {route.checkpoints.length} checkpoints
       </h2>
-      <p className="mt-0.5 text-sm text-slate-600">
-        All times are in {zoneName(timezone)}, the origin's time zone. Open a row to see why it got its rating.
+      <p className="px-2.5 text-xs leading-snug text-slate-600">
+        {zoneName(timezone)}. <span className="hidden sm:inline">Wind in mph, rain and snow in inches per hour.</span> Open a row to see why
+        it got its rating.
       </p>
       {canFilter && (
         <button
           type="button"
           aria-pressed={onlyRisky}
           onClick={() => setOnlyRisky(!onlyRisky)}
-          className={`mt-2 min-h-8 rounded-md px-2.5 pt-0.5 text-sm font-medium pointer-coarse:min-h-11 ${
-            onlyRisky ? 'bg-ink text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
+          className={`mt-2 ml-2 min-h-8 rounded-full px-3 text-xs font-medium pointer-coarse:min-h-11 ${
+            onlyRisky ? 'bg-ink text-white' : 'bg-white text-slate-800 hover:bg-slate-200'
           }`}
         >
           Only Moderate or worse ({riskyCount})
         </button>
       )}
-      <div className="relative mt-3">
+      <div className="relative mt-2.5">
         <div
           ref={scrollerRef}
           onScroll={checkMore}
-          className="checkpoint-list relative overflow-hidden rounded-lg border border-slate-300 lg:max-h-[25rem] lg:overflow-y-auto"
+          className="checkpoint-list relative overflow-hidden rounded-xl bg-white lg:max-h-[25rem] lg:overflow-y-auto"
         >
           <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 z-10 bg-slate-100 shadow-[0_1px_0_var(--color-slate-300)] text-xs text-slate-700">
+            <thead className="sticky top-0 z-10 bg-white text-slate-600 shadow-[0_1px_0_var(--color-slate-200)]">
               <tr>
-                <th scope="col" className={CELL}>
+                <th scope="col" className={`${CELL} font-medium`}>
                   Mile
                 </th>
-                <th scope="col" className={CELL}>
-                  Arrives ({zoneName(timezone, 'shortGeneric')})
+                <th scope="col" className={`${CELL} font-medium`}>
+                  Arrives
                 </th>
-                <th scope="col" className={CELL}>
+                <th scope="col" className={`${CELL} font-medium`}>
                   Risk
                 </th>
-                <th scope="col" className={WIDE}>
-                  <Icon name="wind" className="mb-1 block h-5 w-5" />
-                  Wind mph
+                <th scope="col" className={`${WIDE} font-medium`}>
+                  <Icon name="wind" className="block h-4 w-4" />
+                  <span className="sr-only">Wind, mph</span>
                 </th>
-                <th scope="col" className={WIDE}>
-                  <Icon name="rain" className="mb-1 block h-5 w-5" />
-                  Rain in/hr
+                <th scope="col" className={`${WIDE} font-medium`}>
+                  <Icon name="rain" className="block h-4 w-4" />
+                  <span className="sr-only">Rain, in/hr</span>
                 </th>
-                <th scope="col" className={WIDE}>
-                  <Icon name="snow" className="mb-1 block h-5 w-5" />
-                  Snow in/hr
+                <th scope="col" className={`${WIDE} font-medium`}>
+                  <Icon name="snow" className="block h-4 w-4" />
+                  <span className="sr-only">Snow, in/hr</span>
                 </th>
               </tr>
             </thead>
@@ -152,7 +153,7 @@ export function CheckpointTable({ plan, route, selected, onSelect, onShowMap }: 
                           }}
                           aria-expanded={open}
                           aria-label={`Mile ${Math.round(c.mile).toLocaleString('en-US')} details`}
-                          className="min-h-6 min-w-8 text-left font-bold text-ink tabular-nums underline-offset-2 hover:underline"
+                          className="min-h-6 min-w-8 text-left font-semibold text-ink tabular-nums underline-offset-2 hover:underline"
                         >
                           {Math.round(c.mile).toLocaleString('en-US')}
                         </button>
@@ -167,7 +168,7 @@ export function CheckpointTable({ plan, route, selected, onSelect, onShowMap }: 
                     </tr>
                     {open && (
                       <tr className="bg-slate-100">
-                        <td colSpan={6} className="space-y-1.5 px-3 pb-3">
+                        <td colSpan={6} className="space-y-1.5 px-2.5 pb-3 text-[12.5px] leading-snug">
                           <Details checkpoint={c} onShowMap={onShowMap} />
                         </td>
                       </tr>
@@ -180,7 +181,7 @@ export function CheckpointTable({ plan, route, selected, onSelect, onShowMap }: 
         </div>
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute right-2 bottom-px left-px h-16 rounded-bl-lg bg-linear-to-t from-white to-white/0 transition-opacity duration-200 ${hasMore ? '' : 'opacity-0'}`}
+          className={`pointer-events-none absolute inset-x-0 bottom-0 h-16 rounded-b-xl bg-linear-to-t from-white to-white/0 transition-opacity duration-200 ${hasMore ? '' : 'opacity-0'}`}
         />
       </div>
     </section>

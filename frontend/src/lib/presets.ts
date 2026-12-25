@@ -4,15 +4,15 @@ import type { IconName } from './icons'
 export interface Preset {
   label: string
   value: number
-  icon: IconName // for drivers who don't read English
+  icon?: IconName // the kind of truck, for drivers who don't read English
 }
 
 // Typical, rounded values. The driver can type any number.
 export const LOAD_PRESETS: Preset[] = [
-  { label: 'No cargo', value: 0, icon: 'cargo0' },
-  { label: 'Light', value: 25_000, icon: 'cargo1' },
-  { label: 'Heavy', value: 42_000, icon: 'cargo2' },
-  { label: 'Near max', value: 48_000, icon: 'cargo3' },
+  { label: 'No cargo', value: 0 },
+  { label: 'Light', value: 25_000 },
+  { label: 'Heavy', value: 42_000 },
+  { label: 'Near max', value: 48_000 },
 ]
 
 /** Tractor and trailer, without cargo. */

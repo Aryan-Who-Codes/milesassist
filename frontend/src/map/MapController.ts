@@ -31,25 +31,25 @@ setWorkerUrl(workerUrl) // MapLibre's worker is a separate file, and Vite decide
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
 const STYLE_TIMEOUT_MS = 8000
 const MAP_TINTS = {
-  background: '#f7f4ec',
-  park: '#efeadc',
-  landcover_wood: '#ebe5d4',
-  landuse_residential: '#ece5d8',
-  water: '#a3cbe6',
-  waterway: '#a3cbe6',
-  highway_major_subtle: '#ddd5c3',
-  highway_motorway_subtle: '#c9bfa8',
-  highway_motorway_casing: '#c9bfa8',
+  background: '#f3f3f4',
+  park: '#ececee',
+  landcover_wood: '#eaeaec',
+  landuse_residential: '#e8e8eb',
+  water: '#d2d8de',
+  waterway: '#d2d8de',
+  highway_major_subtle: '#dddde1',
+  highway_motorway_subtle: '#c5c5cc',
+  highway_motorway_casing: '#c5c5cc',
 }
 /** The dark map is the same map in other colours, so it needs no second download. The first match counts. */
 const DARK_TINTS: [RegExp, string][] = [
-  [/^background|pier/, '#1a232d'],
-  [/^water/, '#10334d'],
-  [/^(park|landcover)/, '#1f2a35'],
-  [/^(landuse|building|aeroway)/, '#263341'],
-  [/^highway_(major|motorway)/, '#4a5c6d'],
-  [/^boundary/, '#7b8c9c'],
-  [/./, '#2f3d4b'],
+  [/^background|pier/, '#232326'],
+  [/^water/, '#16171a'],
+  [/^(park|landcover)/, '#27272a'],
+  [/^(landuse|building|aeroway)/, '#2c2c30'],
+  [/^highway_(major|motorway)/, '#55555d'],
+  [/^boundary/, '#85858e'],
+  [/./, '#38383e'],
 ]
 // The USGS serves these photos of the United States to everybody, without a key.
 const PHOTO_TILES = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'
@@ -63,8 +63,9 @@ const PLAIN_STYLE: StyleSpecification = {
   sources: {},
   layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e8eaed' } }],
 }
-const US_CENTER: LngLatLike = [-96, 38.5]
-const US_ZOOM = 3.6
+const US_BOUNDS: [number, number, number, number] = [-125, 24.5, -66.5, 49.5]
+/** The whole country, next to the panel. */
+const usRoom = (panel: number) => ({ top: 30, right: 30, bottom: 30, left: panel ? panel + 20 : 30 })
 const TRANSPARENT = 'rgba(0,0,0,0)'
 const TAP_SLOP_PX = 8 // fingers are wider than a route line
 const GLIDE_MS = 500
@@ -143,11 +144,15 @@ export interface MapCallbacks {
   onCheckpointClick(routeId: string, index: number): void
 }
 
+/** The map fills a large screen, and this much of its left side lies under the panel with the answer. */
+const PANEL_WIDTH = 424
+
 export class MapController {
   private map: MapLibreMap
   private callbacks: MapCallbacks
   private ready: Promise<void>
   private styleTimer: number
+  private resizeTimer = 0
   private layersAdded = false
   private destroyed = false
   private mode: MapMode = 'map'
@@ -160,6 +165,8 @@ export class MapController {
   private pose: TruckPose | null = null
   private opened = '' // the squares that are flat because the truck is there
   private tilted = false
+  private panelsHidden = false
+  private moved = false // by the driver, who then decides what is on the map
   private rideFrame = 0
   private onRideEnd: (() => void) | null = null // set while the camera rides along
   private routeId = ''
@@ -174,19 +181,33 @@ export class MapController {
     this.map = new MapLibreMap({
       container,
       style: STYLE_URL,
-      center: US_CENTER,
-      zoom: US_ZOOM,
+      bounds: US_BOUNDS,
+      fitBoundsOptions: { padding: usRoom(isLargeScreen() ? PANEL_WIDTH : 0) },
       attributionControl: false,
       dragRotate: false,
       cooperativeGestures: !isLargeScreen(), // on phones one finger scrolls the page, two move the map
     })
     this.map.touchZoomRotate.disableRotation()
     this.map.getCanvas().style.opacity = '0' // see reveal()
+    this.map.on('movestart', (e) => {
+      if (e.originalEvent) this.moved = true
+    })
+    // A window with another size: the whole trip stays in view, unless the driver was looking at something else.
+    this.map.on('resize', () => {
+      // a phone that is turned, or a window that gets narrow, needs the other way of scrolling too
+      this.map.cooperativeGestures[isLargeScreen() ? 'disable' : 'enable']()
+      clearTimeout(this.resizeTimer)
+      this.resizeTimer = window.setTimeout(() => {
+        if (this.destroyed || this.moved || this.onRideEnd || this.popup.isOpen()) return
+        if (this.plan) this.fitToRoutes(this.plan)
+        else this.showCountry()
+      }, 200)
+    })
     // An open checkpoint would half cover the name tags.
     this.popup.on('open', () => container.classList.add('checkpoint-open'))
     this.popup.on('close', () => container.classList.remove('checkpoint-open'))
     this.map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
-    this.map.addControl(new AttributionControl({ compact: true }), isLargeScreen() ? 'top-left' : 'bottom-left') // clear of the slider panel and the zoom buttons
+    this.map.addControl(new AttributionControl({ compact: true }), 'bottom-left') // index.css moves it to the top on large screens
     this.styleTimer = window.setTimeout(() => this.map.setStyle(PLAIN_STYLE, { diff: false }), STYLE_TIMEOUT_MS)
     this.ready = new Promise((resolve) => {
       this.map.once('style.load', () => {
@@ -265,7 +286,12 @@ export class MapController {
     this.stopRide()
     const center: LngLatLike = [checkpoint.lon, checkpoint.lat]
     this.selectRoute(routeId)
-    this.map.easeTo({ center, zoom: Math.max(this.map.getZoom(), 7.5), duration: animationMs(600) })
+    this.map.easeTo({
+      center,
+      zoom: Math.max(this.map.getZoom(), 7.5),
+      duration: animationMs(600),
+      offset: this.panelWidth ? [this.panelWidth / 2, -60] : [0, 0],
+    })
     this.popup.setLngLat(center).setDOMContent(this.checkpointInfo(route.label, checkpoint)).addTo(this.map)
   }
 
@@ -276,9 +302,17 @@ export class MapController {
     if (this.plan) this.fitToRoutes(this.plan)
   }
 
+  /** Where the map was before the first trip. */
+  showCountry(): void {
+    if (this.destroyed) return
+    this.moved = false
+    this.map.fitBounds(US_BOUNDS, { padding: usRoom(this.panelWidth), pitch: 0, bearing: 0, duration: animationMs(700) })
+  }
+
   destroy(): void {
     this.destroyed = true
     clearTimeout(this.styleTimer)
+    clearTimeout(this.resizeTimer)
     cancelAnimationFrame(this.frame)
     cancelAnimationFrame(this.rideFrame)
     this.map.remove()
@@ -303,7 +337,7 @@ export class MapController {
     this.map.getContainer().classList.add('riding') // the name tags would cover the truck
     this.showSolids()
     this.map.stop()
-    if (isLargeScreen()) this.map.setPadding({ top: 0, left: 0, right: 0, bottom: 200 }) // above the slider panel
+    if (isLargeScreen()) this.map.setPadding({ top: 0, left: this.panelWidth, right: 0, bottom: this.panelsHidden ? 0 : 150 }) // clear of the two panels
     let before = performance.now()
     const follow = (now: number) => {
       const { map, pose } = this
@@ -395,11 +429,14 @@ export class MapController {
     return this.map.getSource(name) as GeoJSONSource
   }
 
-  /** The grey map with blue water and warm land. No green or orange, because those colours mean weather risk here. */
+  /** A grey map, with a trace of blue in the water. Any colour on it is the weather or a route. */
   private tintMap(): void {
     for (const [layer, color] of Object.entries(MAP_TINTS)) {
       const type = this.map.getLayer(layer)?.type
       if (type) this.map.setPaintProperty(layer, `${type}-color` as 'fill-color', color)
+    }
+    for (const { id, type } of this.map.getStyle().layers) {
+      if (type === 'symbol' && id.startsWith('water')) this.map.setPaintProperty(id, 'text-color', '#7d8791')
     }
   }
 
@@ -417,14 +454,14 @@ export class MapController {
     map.setPaintProperty('cells', 'fill-opacity', mode === 'map' ? CELL_OPACITY : expr(['case', isLow, 0.25, 0.75]))
     // On the dark map the routes are the bright thing, so what lies around and on them is dark.
     map.setPaintProperty('route-line', 'line-color', ['get', mode === 'dark' ? 'dark' : 'light'])
-    map.setPaintProperty('route-casing', 'line-color', mode === 'dark' ? '#0d151d' : '#ffffff')
-    map.setPaintProperty('driven', 'line-color', mode === 'dark' ? '#0d151d' : '#ffffff')
+    map.setPaintProperty('route-casing', 'line-color', mode === 'dark' ? '#111113' : '#ffffff')
+    map.setPaintProperty('driven', 'line-color', mode === 'dark' ? '#111113' : '#ffffff')
     map.setPaintProperty('cell-edges', 'line-opacity', mode === 'map' ? CELL_EDGE_OPACITY : 0.25)
     for (const [layer, colors] of this.baseColors) {
       const isLabel = map.getLayer(layer)?.type === 'symbol'
       const dark = DARK_TINTS.find(([name]) => name.test(layer))![1]
       for (const { property, value } of colors) {
-        const other = isLabel ? (property === 'text-color' ? '#ffffff' : 'rgba(10, 18, 26, 0.85)') : dark
+        const other = isLabel ? (property === 'text-color' ? '#ffffff' : 'rgba(17, 17, 19, 0.85)') : dark
         // Under the photos the colours of the land don't matter, only those of the names.
         map.setPaintProperty(
           layer,
@@ -531,7 +568,7 @@ export class MapController {
           byRisk(7, 12),
         ]),
         'circle-color': dotColor,
-        'circle-stroke-color': expr(byRisk('#ffffff', '#17212b')),
+        'circle-stroke-color': expr(byRisk('#ffffff', '#111113')),
         'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, 1.5, 7, 2],
       },
     })
@@ -687,11 +724,35 @@ export class MapController {
     ]
   }
 
+  /** How much of the left side the panel covers now. */
+  private get panelWidth(): number {
+    return isLargeScreen() && !this.panelsHidden ? PANEL_WIDTH : 0
+  }
+
+  /** Only the map: without the panels the trip gets their space too. */
+  hidePanels(hidden: boolean): void {
+    if (this.destroyed || hidden === this.panelsHidden) return
+    this.panelsHidden = hidden
+    if (!this.plan || this.onRideEnd) return // the ride has its own camera
+    this.fitToRoutes(this.plan)
+  }
+
+  /** The space that the panels and the name tags leave. The lower panel is measured, because its height depends on the screen. */
+  private room(): { top: number; left: number; right: number; bottom: number } {
+    if (!isLargeScreen()) return { top: 80, left: 60, right: 70, bottom: 40 }
+    if (this.panelsHidden) return { top: 80, left: 80, right: 90, bottom: 60 }
+    const { height } = this.map.getContainer().getBoundingClientRect()
+    const panel = document.querySelector('section[aria-label="Forecast map"]')?.getBoundingClientRect().height ?? 190
+    const top = height < 640 ? 64 : 80
+    return { top, left: PANEL_WIDTH + 60, right: 80, bottom: Math.min(panel + 44, height - top - 80) }
+  }
+
   private fitToRoutes(plan: Plan): void {
+    this.moved = false
     const bounds = new LngLatBounds()
     plan.routes.forEach((route) => route.line.forEach((point) => bounds.extend(point)))
     this.map.fitBounds(bounds, {
-      padding: { top: 80, left: 60, right: 70, bottom: isLargeScreen() ? 270 : 40 }, // room for the slider panel
+      padding: this.room(),
       maxZoom: 11,
       pitch: this.tilted ? TILT : 0,
       bearing: 0,

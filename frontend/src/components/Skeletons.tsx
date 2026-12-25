@@ -1,78 +1,41 @@
 import type { ReactNode } from 'react'
-import type { Checkpoint, Plan, RiskKey, Route } from '../api/types'
-import { GoodDepartureNote } from './BetterDepartureCard'
-import { CheckpointToggle } from './CheckpointTable'
-import { HeatmapPanel } from './HeatmapPanel'
-import { RankingRules, RoutesHeading, RecommendationSign } from './RecommendationBanner'
-import { RouteCard } from './RouteCard'
-import { RouteStrip } from './RouteStrip'
 
-/**
- * Turns whatever is inside into grey bars (see .skeleton in index.css). The loading screen is made of the real components
- * with a sample plan, so every placeholder is as wide and as high as what replaces it, also after a component changes.
- */
-export function Skeleton({ children }: { children: ReactNode }) {
+/** One grey bar. Its size comes from the caller. */
+const Bone = ({ className }: { className: string }) => <span className={`bone block ${className}`} />
+
+/** Grey shapes in the places where the real things will be. They only appear when the wait is longer than a moment. */
+function Skeleton({ className = '', children }: { className?: string; children: ReactNode }) {
   return (
-    <div className="skeleton" aria-hidden="true" inert>
+    <div className={`skeleton ${className}`} aria-hidden="true">
       {children}
     </div>
   )
 }
 
-const MILES: Record<RiskKey, number> = { low: 520, moderate: 0, high: 0, severe: 0, no_travel: 0 }
-const STOP = { label: 'Denver, CO', lat: 0, lon: 0, timezone: 'America/Denver' }
-
-const sampleCheckpoint = (_: unknown, i: number): Checkpoint => ({
-  mile: i * 25,
-  lat: 0,
-  lon: 0,
-  eta_utc: '2027-01-10T14:00:00Z',
-  wind_mph: 12 + (i % 5),
-  gust_mph: 0,
-  rain_in_hr: 0,
-  snow_in_hr: 0,
-  risk: 'low',
-  reason: '',
-  from_mile: i * 25,
-  to_mile: i * 25 + 25,
-})
-
-const sampleRoute = (id: string): Route => ({
-  id,
-  label: `Route ${id}`,
-  extra: false,
-  distance_miles: 520,
-  duration_seconds: 30_600,
-  duration_label: '8 h 30 min',
-  arrival_utc: '2027-01-10T22:30:00Z',
-  miles_by_risk: MILES,
-  average_risk: 0,
-  worst_risk: 'low',
-  line: [],
-  checkpoints: Array.from({ length: 21 }, sampleCheckpoint),
-  recommended: id === 'A',
-  fastest: false,
-})
-
-// Only its shape is ever seen.
-const SAMPLE: Plan = {
-  generated_at: '',
-  departure_utc: '2027-01-10T14:00:00Z',
-  origin: STOP,
-  destination: STOP,
-  routes: ['A', 'B', 'C'].map(sampleRoute),
-  routes_note: null,
-  recommendation: { reason: '', trade_off: '', do_not_travel: false },
-  heatmap: null,
-}
-
-const nothing = () => {}
-const noMap = { current: null }
-
+/** The name of the route, the two times and the road between them. */
 export function SignSkeleton() {
   return (
-    <Skeleton>
-      <RecommendationSign plan={SAMPLE} />
+    <Skeleton className="rounded-[20px] bg-slate-100 p-4.5 short:p-4">
+      <div className="flex items-center gap-3">
+        <Bone className="h-11 w-11 rounded-xl" />
+        <Bone className="h-6 w-44" />
+      </div>
+      <Bone className="mt-4 h-3 w-60" />
+      <div className="mt-6 flex justify-between">
+        <div className="space-y-2.5">
+          <Bone className="h-6 w-28" />
+          <Bone className="h-3 w-20" />
+        </div>
+        <div className="flex flex-col items-end space-y-2.5">
+          <Bone className="h-6 w-28" />
+          <Bone className="h-3 w-24" />
+        </div>
+      </div>
+      <Bone className="mt-6 h-1.5 w-full" />
+      <div className="mt-5 flex justify-between">
+        <Bone className="h-3.5 w-24" />
+        <Bone className="h-3.5 w-12" />
+      </div>
     </Skeleton>
   )
 }
@@ -80,39 +43,68 @@ export function SignSkeleton() {
 /** Most plans have a tip about the time to leave. */
 export function TipSkeleton() {
   return (
-    <Skeleton>
-      <GoodDepartureNote good={{ route: SAMPLE.routes[0], until: '2027-01-10T14:00', next: 1 }} />
+    <Skeleton className="space-y-2.5 rounded-2xl bg-slate-100 p-4">
+      <Bone className="h-3 w-full" />
+      <Bone className="h-3 w-4/5" />
     </Skeleton>
   )
 }
 
 export function RoutesSkeleton() {
   return (
-    <Skeleton>
-      <div className="space-y-5">
-        <div className="space-y-3">
-          <RoutesHeading />
-          <div className="space-y-3 pt-2">
-            {SAMPLE.routes.map((route, i) => (
-              <RouteCard key={route.id} plan={SAMPLE} route={route} selected={i === 0} onSelect={nothing} />
-            ))}
+    <Skeleton className="space-y-2.5">
+      <Bone className="mb-4 h-4 w-20" />
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="rounded-[20px] bg-slate-100 p-4">
+          <div className="flex items-center gap-3">
+            <Bone className="h-11 w-11 shrink-0 rounded-xl" />
+            <div className="space-y-2.5">
+              <Bone className="h-4 w-24" />
+              <Bone className="h-2.5 w-40" />
+            </div>
           </div>
-          <RankingRules routes={SAMPLE.routes} />
+          <div className="mt-6 flex justify-between">
+            <Bone className="h-5 w-28" />
+            <Bone className="h-5 w-32" />
+          </div>
+          <Bone className="mt-4 h-1.5 w-full" />
+          <Bone className="mt-4 h-3 w-36" />
+          <div className="mt-6 flex justify-between">
+            <Bone className="h-3 w-24" />
+            <Bone className="h-3 w-24" />
+          </div>
         </div>
-        <div className="space-y-4 border-t border-slate-200 pt-5">
-          <RouteStrip plan={SAMPLE} route={SAMPLE.routes[0]} selected={null} onSelect={nothing} />
-          <CheckpointToggle count={22} open={false} onToggle={nothing} />
-        </div>
-      </div>
+      ))}
     </Skeleton>
   )
 }
 
+/** A quiet hill of bars, so it doesn't look like a real forecast. */
+const HILL = Array.from({ length: 32 }, (_, i) => 30 + 45 * Math.sin((i / 31) * Math.PI))
+
 export function HeatmapSkeleton() {
   return (
-    <div className="rounded-lg bg-white shadow-[0_2px_14px_rgb(23_33_43/0.28)]">
+    <div className="on-map rounded-3xl bg-white p-4 shadow-[0_8px_32px_rgb(0_0_0/0.16)] sm:p-5 short:px-5 short:py-4">
       <Skeleton>
-        <HeatmapPanel plan={SAMPLE} heatmap={{ cell_degrees: 1, hours: 48, cells: [] }} route={SAMPLE.routes[0]} controllerRef={noMap} />
+        <div className="flex items-center gap-4">
+          <Bone className="h-12 w-12 shrink-0 rounded-full" />
+          <div className="flex-1 space-y-2.5">
+            <Bone className="h-4 w-48" />
+            <Bone className="h-3 w-64 max-w-full" />
+          </div>
+          <Bone className="h-10 w-30 max-sm:hidden" />
+        </div>
+        <Bone className="mt-5 h-3 w-64 max-w-full short:mt-3" />
+        <div className="mt-6 flex h-16 items-end gap-1.5 short:mt-3 short:h-12 tall:h-20">
+          {HILL.map((height, i) => (
+            <span key={i} className="bone flex-1" style={{ height: `${height}%` }} />
+          ))}
+        </div>
+        <div className="mt-10 flex gap-3.5 border-t border-slate-200 pt-4 short:mt-7">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Bone key={i} className="h-3 w-16" />
+          ))}
+        </div>
       </Skeleton>
     </div>
   )
@@ -132,10 +124,10 @@ export function MapSkeleton() {
 export function SuggestionsSkeleton() {
   return (
     <Skeleton>
-      {['Springfield, IL', 'Springfield, MO', 'West Springfield, MA'].map((name) => (
-        <p key={name} className="flex min-h-11 items-center px-3">
-          {name}
-        </p>
+      {['w-32', 'w-44', 'w-36'].map((width) => (
+        <div key={width} className="flex h-11 items-center pl-11">
+          <Bone className={`h-3 ${width}`} />
+        </div>
       ))}
     </Skeleton>
   )

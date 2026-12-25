@@ -6,7 +6,7 @@ import { Icon } from './Icon'
 
 const MODERATE_WIND_MPH = 25 // drawn as a line, so a calm route also looks calm
 const MODERATE_IN_HR = { Rain: 0.1, Snow: 0.5 }
-const SCALE_MPH = 40 // the least the chart shows; stronger wind makes it taller
+const SCALE_MPH = 32 // the least the chart shows; stronger wind makes it taller
 
 interface LaneProps {
   checkpoints: Checkpoint[]
@@ -19,8 +19,8 @@ function Lane({ checkpoints, name, value }: LaneProps) {
   const most = Math.max(...checkpoints.map(value))
   if (!most) return null
   return (
-    <div className="mt-2 text-sm text-slate-700">
-      <div className="flex h-2.5 overflow-hidden rounded-sm bg-slate-100">
+    <div className="mt-3 text-xs text-slate-600">
+      <div className="flex h-1.5 overflow-hidden rounded-full bg-slate-200">
         {checkpoints.map((c, i) => (
           <span
             key={i}
@@ -29,8 +29,8 @@ function Lane({ checkpoints, name, value }: LaneProps) {
           />
         ))}
       </div>
-      <span className="mt-1 flex items-center gap-1.5">
-        <Icon name={name === 'Rain' ? 'rain' : 'snow'} className="-mt-0.5 h-4 w-4" />
+      <span className="mt-1.5 flex items-center gap-1.5">
+        <Icon name={name === 'Rain' ? 'rain' : 'snow'} className="h-4 w-4" />
         {name}, up to {most} in/hr. Moderate starts at {MODERATE_IN_HR[name]}.
       </span>
     </div>
@@ -72,23 +72,24 @@ export function RouteStrip({ plan, route, selected, onSelect }: Props) {
   }
 
   return (
-    <section aria-label={`Weather along ${route.label}`}>
-      <h2 className="flex items-center gap-2 text-lg font-bold">
-        <Icon name="wind" className="-mt-0.5 h-5 w-5" /> Wind along {route.label}
+    <section aria-label={`Weather along ${route.label}`} className="rounded-2xl bg-slate-100 p-4">
+      <h2 className="flex items-center gap-2 text-sm font-semibold tracking-[-0.015em]">
+        <Icon name="wind" className="h-[18px] w-[18px]" /> Wind along {route.label}
       </h2>
-      <p className="text-sm text-slate-700" aria-hidden="true">
-        {active === null ? 'Strongest: ' : `${formatClock(shown.eta_utc, plan.origin.timezone)}: `}
-        <strong>{shown.wind_mph} mph</strong> at mile {Math.round(shown.mile).toLocaleString('en-US')}
+      <p className="mt-1.5 text-[13px] text-slate-600" aria-hidden="true">
+        <strong className="mr-1.5 text-xl font-bold tracking-[-0.03em] text-ink tabular-nums">{shown.wind_mph} mph</strong>
+        {active === null ? 'strongest, ' : `${formatClock(shown.eta_utc, plan.origin.timezone)}, `}
+        mile {Math.round(shown.mile).toLocaleString('en-US')}
       </p>
       <div
         role="img"
         aria-label={`The strongest wind is ${checkpoints[strongest].wind_mph} mph near mile ${Math.round(checkpoints[strongest].mile)}.`}
-        className="relative mt-3 h-24 border-b border-slate-400"
+        className="relative mt-3 h-22 border-b border-slate-300"
       >
         {/* a shortcut for the mouse: the table has a button for every checkpoint */}
         <div
           role="presentation"
-          className="flex h-full cursor-pointer items-end"
+          className={`flex h-full cursor-pointer items-end ${checkpoints.length > 60 ? '' : 'gap-[3px]'}`}
           onMouseMove={(e) => setHovered(indexAt(e))}
           onMouseLeave={() => setHovered(null)}
           onClick={(e) => onSelect(indexAt(e))}
@@ -96,31 +97,35 @@ export function RouteStrip({ plan, route, selected, onSelect }: Props) {
           {checkpoints.map((c, i) => (
             <span
               key={i}
-              className={checkpoints.length > 60 ? '' : 'border-r-2 border-white last:border-r-0'}
+              className="basis-0 rounded-t-[3px] transition-opacity"
               style={{
                 flexGrow: c.to_mile - c.from_mile,
                 height: `${Math.max(4, (c.wind_mph / scale) * 100)}%`,
-                background: RISK_BY_KEY[c.risk].color,
+                background: c.risk === 'low' ? 'var(--color-low-bar)' : RISK_BY_KEY[c.risk].color,
                 opacity: active === null || active === i ? 1 : 0.45,
               }}
             />
           ))}
         </div>
         <span
-          className="pointer-events-none absolute inset-x-0 border-t border-dashed border-ink"
+          className="pointer-events-none absolute inset-x-0 border-t border-dashed border-slate-500"
           style={{ bottom: `${(MODERATE_WIND_MPH / scale) * 100}%` }}
-        />
+        >
+          <span className="absolute right-0 bottom-0.5 text-[11px] leading-none font-medium text-slate-600">
+            Moderate from {MODERATE_WIND_MPH} mph
+          </span>
+        </span>
       </div>
-      <div className="mt-1 flex justify-between text-xs text-slate-600" aria-hidden="true">
+      <div className="mt-1.5 flex justify-between text-xs text-slate-600" aria-hidden="true">
         <span>Start</span>
         <span>{formatMiles(total / 2)}</span>
         <span>{formatMiles(total)}</span>
       </div>
       <Lane checkpoints={checkpoints} name="Rain" value={(c) => c.rain_in_hr} />
       <Lane checkpoints={checkpoints} name="Snow" value={(c) => c.snow_in_hr} />
-      <p className="mt-1.5 text-sm text-slate-700">
-        For wind, Moderate starts at the dashed line, {MODERATE_WIND_MPH} mph.{dry && ' No rain or snow at any checkpoint.'}
-        {otherCauses && ` Bars below it that are not green are risky because of ${otherCauses}, not wind.`}
+      <p className="mt-2.5 text-xs leading-snug text-slate-600 empty:hidden">
+        {dry && 'No rain or snow at any checkpoint.'}
+        {otherCauses && ` Bars below the line that are not green are risky because of ${otherCauses}, not wind.`}
       </p>
     </section>
   )

@@ -99,9 +99,9 @@ export function DateTimePicker({ id, label, value, onChange, nowThere, invalid }
         onClick={toggle}
         className={`flex w-full items-center gap-3 px-3.5 text-left ${inputClass(invalid)}`}
       >
-        <Icon name="calendar" className="-mt-0.5 h-[18px] w-[18px]" />
+        <Icon name="calendar" className="h-[18px] w-[18px]" />
         {formatTyped(value)}
-        <Icon name="down" className={`-mt-0.5 ml-auto h-5 w-5 text-slate-600 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <Icon name="down" className={`ml-auto h-5 w-5 text-slate-600 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
@@ -110,20 +110,20 @@ export function DateTimePicker({ id, label, value, onChange, nowThere, invalid }
           role="dialog"
           aria-label={`${label}: day and time`}
           tabIndex={-1}
-          className="absolute inset-x-0 z-30 mt-1.5 scroll-mb-4 rounded-lg border border-slate-300 bg-white shadow-[0_6px_24px_rgb(23_33_43/0.22)]"
+          className="absolute inset-x-0 z-30 mt-2 scroll-mb-4 rounded-2xl bg-white shadow-[0_0_0_1px_var(--color-slate-200),0_12px_40px_rgb(0_0_0/0.18)]"
         >
-          <div className="sm:grid sm:grid-cols-[minmax(0,1fr)_7.25rem]">
-            <div className="p-3">
+          <div className="sm:grid sm:grid-cols-[minmax(0,1fr)_6.75rem]">
+            <div className="p-3.5">
               <div className="flex items-center justify-between">
                 <MonthButton label="Previous month" disabled={previous < today.slice(0, 7)} onClick={() => setMonth(previous)} back />
-                <p aria-live="polite" className="pt-0.5 text-base font-bold">
+                <p aria-live="polite" className="text-[15px] font-semibold tracking-[-0.02em]">
                   {formatMonth(firstDay)}
                 </p>
                 <MonthButton label="Next month" disabled={next > last.slice(0, 7)} onClick={() => setMonth(next)} />
               </div>
-              <div className="mt-1.5 grid grid-cols-7 gap-0.5 text-center" role="group" aria-label="Day">
+              <div className="mt-2 grid grid-cols-7 justify-items-center gap-y-0.5 text-center" role="group" aria-label="Day">
                 {WEEKDAYS.map((name) => (
-                  <span key={name} className="py-1 text-[13px] font-semibold text-slate-600" aria-hidden="true">
+                  <span key={name} className="py-1.5 text-[11.5px] font-medium text-slate-600" aria-hidden="true">
                     {name}
                   </span>
                 ))}
@@ -137,12 +137,12 @@ export function DateTimePicker({ id, label, value, onChange, nowThere, invalid }
                     aria-label={formatDay(date, true)}
                     onClick={() => pickDay(date)}
                     style={i ? undefined : { gridColumnStart: weekday(date) + 1 }}
-                    className={`picker-option h-9 rounded-md pt-0.5 text-[15px] tabular-nums enabled:font-bold disabled:text-slate-400 pointer-coarse:h-11 ${
+                    className={`picker-option h-9 w-9 rounded-full text-sm tabular-nums enabled:font-medium disabled:text-slate-400 pointer-coarse:h-11 pointer-coarse:w-11 ${
                       date === day
                         ? 'bg-sign-go text-on-sign'
                         : date === today
-                          ? 'inset-ring-2 inset-ring-go enabled:hover:bg-slate-100'
-                          : 'enabled:bg-slate-100 enabled:hover:bg-slate-200'
+                          ? 'inset-ring-[1.5px] inset-ring-go enabled:hover:bg-slate-100'
+                          : 'enabled:hover:bg-slate-100'
                     }`}
                   >
                     {Number(date.slice(8))}
@@ -151,13 +151,13 @@ export function DateTimePicker({ id, label, value, onChange, nowThere, invalid }
               </div>
             </div>
 
-            <div className="flex flex-col border-t border-slate-200 py-3 pr-1.5 pl-3 sm:border-t-0 sm:border-l">
-              <p className="pt-0.5 text-base font-bold sm:leading-8">Time</p>
+            <div className="flex flex-col border-t border-slate-200 p-3.5 sm:border-t-0 sm:border-l sm:px-2 sm:pb-0">
+              <p className="text-[15px] font-semibold tracking-[-0.02em] sm:text-center sm:leading-8">Time</p>
               <div
                 data-times
                 role="group"
                 aria-label="Time"
-                className="relative mt-1.5 grid h-[84px] grid-cols-4 content-start gap-1.5 overflow-y-auto pr-1 sm:h-0 sm:grow sm:grid-cols-1"
+                className="relative time-list mt-2 grid h-[120px] pointer-coarse:h-[136px] grid-cols-4 content-start gap-1 overflow-y-auto pb-6 sm:h-0 sm:grow sm:grid-cols-1"
               >
                 {timesOn(day, nowThere, value).map((option) => (
                   <button
@@ -168,8 +168,8 @@ export function DateTimePicker({ id, label, value, onChange, nowThere, invalid }
                       onChange(`${day}T${option}`)
                       close()
                     }}
-                    className={`picker-option h-8 rounded-md pt-0.5 text-sm font-semibold tabular-nums pointer-coarse:h-11 ${
-                      option === time ? 'bg-sign-go text-on-sign' : 'bg-slate-100 hover:bg-slate-200'
+                    className={`picker-option h-9 rounded-full text-[13px] font-medium whitespace-nowrap tabular-nums pointer-coarse:h-11 ${
+                      option === time ? 'bg-sign-go text-on-sign' : 'hover:bg-slate-100'
                     }`}
                   >
                     {formatTimeOnly(`${day}T${option}`)}
@@ -179,14 +179,14 @@ export function DateTimePicker({ id, label, value, onChange, nowThere, invalid }
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-3 py-2.5">
-            <p className="text-[13px] leading-snug text-slate-700">
+          <div className="flex items-center justify-between gap-3 border-t border-slate-200 py-3 pr-3 pl-4">
+            <p className="text-xs leading-snug text-slate-600">
               You can pick {isOpenDay(today) ? 'today' : 'tomorrow'} to {formatDay(last)}. The weather forecast ends there.
             </p>
             <button
               type="button"
               onClick={close}
-              className="h-9 shrink-0 rounded-md bg-ink px-4 pt-0.5 text-[15px] font-bold pointer-coarse:h-11 text-white hover:bg-black"
+              className="h-9 shrink-0 rounded-full bg-ink px-5 text-sm font-semibold pointer-coarse:h-11 text-white hover:bg-ink-soft"
             >
               Done
             </button>
@@ -211,7 +211,7 @@ function MonthButton({ label, disabled, onClick, back }: MonthButtonProps) {
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid h-8 w-8 place-items-center rounded-md border border-slate-300 enabled:hover:bg-slate-100 disabled:cursor-not-allowed disabled:border-dashed disabled:border-slate-400 disabled:text-slate-400 pointer-coarse:h-11 pointer-coarse:w-11"
+      className="grid h-8 w-8 place-items-center rounded-full enabled:hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-300 pointer-coarse:h-11 pointer-coarse:w-11"
     >
       <Icon name="down" className={`h-5 w-5 ${back ? 'rotate-90' : '-rotate-90'}`} />
     </button>

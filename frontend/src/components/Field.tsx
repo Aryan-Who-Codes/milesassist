@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 export const inputClass = (invalid: boolean) =>
-  `min-h-11 rounded-md border bg-white pt-0.5 text-base ${invalid ? 'border-red-600' : 'border-slate-500'}`
+  `min-h-12 rounded-xl border bg-slate-100 text-base ${invalid ? 'border-red-600' : 'border-transparent'}`
 
 interface Props {
   id: string
@@ -17,7 +17,7 @@ export function Field({ id, label, help, error, action, children }: Props) {
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-3">
-        <label htmlFor={id} className="text-[15px] font-semibold text-ink">
+        <label htmlFor={id} className="text-sm font-semibold text-ink">
           {label}
         </label>
         {action}
@@ -27,7 +27,7 @@ export function Field({ id, label, help, error, action, children }: Props) {
         <p
           id={`${id}-help`}
           role={error ? 'alert' : undefined}
-          className={`mt-2 text-sm leading-snug ${error ? 'font-medium text-red-700' : 'text-slate-600'}`}
+          className={`mt-1.5 text-[13px] leading-snug ${error ? 'font-medium text-red-700' : 'text-slate-600'}`}
         >
           {error ?? help}
         </p>

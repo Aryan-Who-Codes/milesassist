@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { ReactNode } from 'react'
 import type { Plan, Route } from '../api/types'
 import { formatDuration, formatMiles, formatTime, wholeMinutes } from '../lib/format'
 import { RISK_LEVELS, routeColor } from '../lib/risk'
@@ -17,8 +17,10 @@ interface Props {
 export function RouteCard({ plan, route, selected, onSelect }: Props) {
   const fastest = Math.min(...plan.routes.map((r) => r.duration_seconds))
   const extraMinutes = wholeMinutes(route.duration_seconds) - wholeMinutes(fastest) // matches the drive times on the cards
-  const [arrivalDay, arrivalTime] = formatTime(route.arrival_utc, plan.destination.timezone).split(', ')
-  const sameZone = plan.origin.timezone === plan.destination.timezone
+  const [arrival, onOriginClock] = [plan.destination, plan.origin].map(({ timezone }) => formatTime(route.arrival_utc, timezone))
+  const [weekday, time] = arrival.split(', ') // "Fri, 9:53 PM EST"
+  const [clock, half, zone] = time.split(' ')
+  const day = `${half} ${zone}, ${weekday}`
   const { do_not_travel } = plan.recommendation
   const color = routeColor(plan, route.id)
   return (
@@ -26,70 +28,89 @@ export function RouteCard({ plan, route, selected, onSelect }: Props) {
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`route-card relative block w-full rounded-2xl p-3.5 text-left ${route.recommended ? 'pt-5' : ''} ${selected ? 'route-card-selected' : ''}`}
-      style={{ '--route': color } as CSSProperties}
+      className={`route-card block w-full rounded-[20px] p-4 text-left tabular-nums ${selected ? 'route-card-selected' : ''}`}
     >
-      {route.recommended && (
-        <span
-          className={`skeleton-skip absolute -top-3 left-3.5 flex items-center gap-1 rounded-full py-1 pr-2.5 pl-2 text-xs leading-none font-bold text-on-sign ring-2 ring-white ${do_not_travel ? 'bg-sign-stop' : 'bg-sign-go'}`}
-        >
-          <Icon name={do_not_travel ? 'warning' : 'check'} className="h-3.5 w-3.5 stroke-3" />
-          <span className="pt-0.5">{do_not_travel ? 'Least bad' : 'Recommended'}</span>
-        </span>
-      )}
-      <div className="flex items-center gap-3">
+      <span className="flex items-center gap-3">
         <RouteBadge id={route.id} color={color} />
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 text-sm leading-tight text-slate-600">
-            <span>
-              <strong className="text-ink">{route.label}</strong>, {formatMiles(route.distance_miles)}
-            </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-base leading-tight font-semibold tracking-[-0.02em]">{route.label}</span>
+            {route.recommended && (
+              <Tag className={do_not_travel ? 'bg-sign-stop text-on-stop' : 'bg-sign-go text-on-sign'}>
+                {do_not_travel ? 'Least bad' : 'Recommended'}
+              </Tag>
+            )}
+            {!extraMinutes && <Tag className="inset-ring inset-ring-slate-400">Fastest</Tag>}
             {route.extra && (
-              <span
+              <Tag
+                className="bg-amber-100 text-amber-900"
                 title="TomTom suggested fewer than three routes, so we searched for another way there."
-                className="skeleton-skip rounded-full bg-amber-100 px-2 pt-1 pb-0.5 text-xs leading-none font-bold whitespace-nowrap text-amber-900"
               >
                 Extra option
-              </span>
+              </Tag>
             )}
-          </p>
-          <p className="mt-0.5 text-[1.6rem] leading-none font-extrabold max-[22rem]:text-xl max-[22rem]:leading-[1.6rem] tracking-tight whitespace-nowrap tabular-nums">
-            {route.duration_label}
-          </p>
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="text-sm leading-tight text-slate-600">Arrives {arrivalDay}</p>
-          <p className="mt-0.5 text-lg leading-[1.6rem] font-bold max-[26rem]:text-base max-[26rem]:leading-[1.6rem] whitespace-nowrap tabular-nums">
-            {arrivalTime}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-3">
-        <RouteRoad route={route} selected={selected} />
-      </div>
-
-      <ul aria-label="Miles by weather risk" className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-sm leading-tight">
-        {RISK_LEVELS.filter(({ key }) => route.miles_by_risk[key] > 0).map((risk) => (
-          <li key={risk.key} className="flex items-center gap-1.5">
-            <RiskSwatch risk={risk} />
-            <span className="pt-0.5">
-              {risk.label} <strong className="tabular-nums">{formatMiles(Math.max(1, route.miles_by_risk[risk.key]))}</strong>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-sm leading-tight text-slate-600 tabular-nums">
-        <span>
-          Avg risk <strong className="text-ink">{route.average_risk.toFixed(2)}</strong> of 4
+          </span>
+          <span className="mt-1 block text-[13px] leading-tight text-slate-600">
+            {formatMiles(route.distance_miles)}
+            {extraMinutes > 0 && `, ${formatDuration(extraMinutes * 60)} slower`}
+          </span>
         </span>
-        <span>{extraMinutes > 0 ? `${formatDuration(extraMinutes * 60)} slower` : <strong className="text-go">Fastest</strong>}</span>
-      </p>
-      {!sameZone && (
-        <p className="mt-1.5 text-sm leading-tight text-slate-600">
-          Arrives {formatTime(route.arrival_utc, plan.origin.timezone)} on the origin's clock
-        </p>
+      </span>
+
+      <span className="mt-4 flex justify-between gap-3">
+        <Fact name="Drive">
+          <span className="text-[1.35rem] leading-tight font-bold tracking-[-0.035em]">{route.duration_label}</span>
+        </Fact>
+        <Fact name="Arrives" right>
+          <span className="text-[1.35rem] leading-tight font-bold tracking-[-0.035em]">{clock}</span>{' '}
+          <span className="text-[13px] font-semibold">{day}</span>
+        </Fact>
+      </span>
+      {/* Buffalo and Detroit have two time zones with the same clock */}
+      {onOriginClock !== arrival && (
+        <span className="mt-0.5 block text-right text-xs leading-tight text-slate-600">{onOriginClock} on the origin's clock</span>
       )}
+
+      <span className="mt-3 block">
+        <RouteRoad route={route} />
+      </span>
+      <span className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] leading-tight">
+        {RISK_LEVELS.filter(({ key }) => route.miles_by_risk[key] > 0).map((risk) => (
+          <span key={risk.key} className="flex items-center gap-1.5">
+            <RiskSwatch risk={risk} />
+            <span>
+              {risk.label} <strong className="font-semibold">{formatMiles(Math.max(1, route.miles_by_risk[risk.key]))}</strong>
+            </span>
+          </span>
+        ))}
+      </span>
+
+      <span className="mt-3 flex items-center justify-between gap-3 border-t border-ink/10 pt-3 text-[13px] leading-tight text-slate-600">
+        <span>
+          Avg risk <strong className="font-semibold text-ink">{route.average_risk.toFixed(2)}</strong> of 4
+        </span>
+        <span className={`flex items-center gap-1.5 font-semibold text-ink ${selected ? '' : 'show-on-map'}`}>
+          <Icon name={selected ? 'check' : 'map'} className="h-4 w-4" />
+          {selected ? 'On the map' : 'Show on map'}
+        </span>
+      </span>
     </button>
+  )
+}
+
+function Fact({ name, right, children }: { name: string; right?: boolean; children: ReactNode }) {
+  return (
+    <span className={`whitespace-nowrap ${right ? 'text-right' : ''}`}>
+      <span className="block text-xs leading-tight text-slate-600">{name} </span>
+      <span className="mt-0.5 block">{children}</span>
+    </span>
+  )
+}
+
+function Tag({ className, title, children }: { className: string; title?: string; children: string }) {
+  return (
+    <span title={title} className={`rounded-full px-2 py-1 text-[11px] leading-none font-semibold whitespace-nowrap ${className}`}>
+      {children}
+    </span>
   )
 }

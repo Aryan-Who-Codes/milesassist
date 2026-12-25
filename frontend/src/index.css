@@ -1,44 +1,76 @@
 @import 'tailwindcss';
 
-/* Overpass is drawn after Highway Gothic, the lettering on US road signs. The sign colours are from there too. */
+/* For a large screen that is low, like a small laptop, and for one with room to spare. */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 640px));
+@custom-variant tall (@media (min-height: 860px));
+
+/* Black, white and grey. Colour means weather, or one of the three routes, so it stands out where it matters. */
 @theme {
-  --font-sans: 'Overpass Variable', system-ui, sans-serif;
-  --color-ink: #17212b;
-  --color-ink-soft: #2c3b49;
-  --color-sign-go: #00674f;
-  --color-sign-warn: #ffcc33;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --radius-3xl: 24px;
+  --color-ink: #111113;
+  --color-ink-soft: #343438;
+  --color-slate-50: #fafafa;
+  --color-slate-100: #f4f4f5;
+  --color-slate-200: #e7e7ea;
+  --color-slate-300: #d5d5da;
+  --color-slate-400: #a0a0a8;
+  --color-slate-500: #77777f;
+  --color-slate-600: #62626a;
+  --color-slate-700: #4a4a51;
+  --color-slate-800: #2a2a2e;
+  --color-slate-900: #111113;
+  --color-blue-800: #111113; /* links are underlined */
+  --color-emerald-700: #111113;
+  --color-sign-go: #111113;
+  --color-sign-warn: #ffcc33; /* as on a road sign */
   --color-sign-stop: #b01f24;
-  --color-on-sign: #ffffff; /* text on the green and the red sign */
-  --color-on-warn: #17212b;
+  --color-on-sign: #ffffff;
+  --color-on-warn: #111113;
+  --color-on-stop: #ffffff;
   --color-on-route: #ffffff; /* the letter of a route */
-  --color-go: #00674f; /* the green of text and borders */
-  --color-go-soft: #e3f3ec;
+  --color-go: #111113; /* what is chosen or done */
+  --color-go-soft: #f4f4f5;
+  --color-answer: #111113;
+  --color-calm: #1d7a42; /* Low, as text */
+  --color-calm-soft: #e5f4ea;
+  --color-low-bar: #8ecba4; /* Low in a chart, where many bars of the full green would be loud */
   --color-warn-soft: #fff3cd;
 }
 
 /* The dark page turns the greys around: --color-white is the paper and --color-ink what is written on it. So a dark button with
-   white text becomes a light one with dark text, and no component needs a second set of classes. The colours of the signs, the
-   risks and the routes stay, because they mean something. */
+   white text becomes a light one with dark text, and no component needs a second set of classes. The colours of the risks and the
+   routes stay, because they mean something. */
 :root[data-theme='dark'] {
-  --color-white: #18212b;
-  --color-ink: #edf2f6;
-  --color-ink-soft: #cdd7e0;
-  --color-slate-50: #1d2834;
-  --color-slate-100: #243140;
-  --color-slate-200: #304050;
-  --color-slate-300: #415365;
-  --color-slate-400: #72869a;
-  --color-slate-500: #8195a8;
-  --color-slate-600: #a8b7c5;
-  --color-slate-700: #c2ced9;
-  --color-slate-800: #d9e2ea;
-  --color-slate-900: #edf2f6;
-  --color-on-route: #17212b;
-  --color-go: #4ed3a7;
-  --color-go-soft: #173b33;
+  --color-white: #1b1b1e;
+  --color-ink: #f5f5f7;
+  --color-ink-soft: #d6d6db;
+  --color-slate-50: #222225;
+  --color-slate-100: #29292d;
+  --color-slate-200: #38383d;
+  --color-slate-300: #4c4c53;
+  --color-slate-400: #7b7b84;
+  --color-slate-500: #92929b;
+  --color-slate-600: #abaab4;
+  --color-slate-700: #c6c6cd;
+  --color-slate-800: #dedee3;
+  --color-slate-900: #f5f5f7;
+  --color-blue-800: #f5f5f7;
+  --color-emerald-700: #f5f5f7;
+  --color-sign-go: #f5f5f7;
+  --color-on-sign: #111113;
+  --color-on-route: #111113;
+  --color-go: #f5f5f7;
+  --color-go-soft: #29292d;
+  --color-answer: #2d2d32;
+  --color-calm: #6fd295;
+  --color-calm-soft: #1c3426;
+  --color-low-bar: #3d7a56;
   --color-warn-soft: #453a17;
-  --color-blue-800: #90bdff;
-  --color-emerald-700: #4ed3a7;
   --color-amber-100: #4d4019;
   --color-amber-800: #ffcc33;
   --color-amber-900: #ffdf80;
@@ -51,6 +83,20 @@
   --color-red-950: #ffdede;
 }
 
+/* A hand over everything that can be clicked. Tailwind leaves the arrow on buttons. */
+@layer base {
+  button,
+  summary,
+  [role='button'],
+  [role='option'],
+  label:has(input[type='radio']) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
 html {
   -webkit-text-size-adjust: 100%;
 }
@@ -60,6 +106,18 @@ body {
   color-scheme: light;
   background: var(--color-white);
   font-family: var(--font-sans);
+  letter-spacing: -0.011em;
+}
+h1,
+h2 {
+  letter-spacing: -0.025em;
+}
+.text-blue-800 {
+  text-decoration: underline 1px var(--color-slate-400);
+  text-underline-offset: 3px;
+}
+.text-blue-800:hover {
+  text-decoration-color: currentColor;
 }
 
 /* Thin, see-through scrollbars that get darker under the pointer. The first rule is for Firefox. */
@@ -102,18 +160,39 @@ body {
   }
 }
 
-/* The header stays while the rows scroll, and the scrollbar starts below it. */
+/* It fades at the bottom instead of a bar at its side. */
 .checkpoint-list {
-  --header: 76px;
-  background: linear-gradient(var(--color-slate-100) var(--header), var(--color-white) var(--header));
+  scrollbar-width: none;
 }
-.checkpoint-list thead tr {
-  height: var(--header);
+.checkpoint-list::-webkit-scrollbar {
+  display: none;
 }
-/* The upper arrow button is as tall as the header and shows its arrow below it, so the bar starts at the rows. */
-.checkpoint-list::-webkit-scrollbar-button:single-button:vertical:decrement {
-  height: calc(var(--header) + 10px);
-  background-position: center bottom 1px;
+
+/* Everything that opens in the panel has the same arrow. The credits of the map are a summary too, with their own button. */
+main details:not(.maplibregl-ctrl) > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+main details:not(.maplibregl-ctrl) > summary::-webkit-details-marker {
+  display: none;
+}
+main details:not(.maplibregl-ctrl) > summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin: -4px 4px 0 0;
+  border: solid var(--color-slate-600);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  transition: rotate 0.15s;
+}
+main details[open]:not(.maplibregl-ctrl) > summary::after {
+  margin-top: 4px;
+  rotate: -135deg;
 }
 
 :focus-visible {
@@ -124,19 +203,91 @@ body {
 input:focus-visible {
   outline-offset: -1px;
 }
+/* The two stops are one box, so the ring goes around both. A ring on one row would cut through the road and the swap button.
+   It lies inside the box: outside, Chrome sometimes left a piece of it behind after the focus had gone. */
+.place-box:has(input:focus) {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+.place-box input:focus-visible {
+  outline: none;
+}
 /* The days and times sit too close together for a ring, so the box itself gets darker. */
 .picker-option:focus-visible {
   outline: none;
   background: color-mix(in srgb, var(--color-ink) 28%, var(--color-white));
 }
 .picker-option[aria-pressed='true']:focus-visible {
-  background: #003f30;
+  background: var(--color-ink-soft);
 }
-/* The steps have no ring. A line under the text shows a keyboard user where they are. */
-.step:focus-visible {
-  outline: none;
-  text-decoration: underline 2px;
-  text-underline-offset: 4px;
+/* What goes on below fades out: at the edge of the panel, and above the button of the form, which itself stays clear. */
+.fade-below,
+.form-action::before {
+  background: linear-gradient(transparent, var(--color-white));
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.form-action::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  height: 40px;
+  pointer-events: none;
+}
+[data-more] > .fade-below,
+[data-covered] .form-action::before {
+  opacity: 1;
+}
+
+/* The top of the panel stays while a result scrolls under it. */
+@media (min-width: 64rem) {
+  .panel-top.lg\:sticky {
+    background: var(--color-white);
+  }
+  /* shorter than the fade at the bottom, because here somebody is reading */
+  .panel-top.lg\:sticky::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 20px;
+    background: linear-gradient(var(--color-white), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+  [data-scrolled] > .panel-top.lg\:sticky::after {
+    opacity: 1;
+  }
+  [data-past] .short-answer {
+    display: block;
+  }
+  [data-past] .app-name:has(+ .short-answer) {
+    display: none;
+  }
+}
+
+/* A card that opens. Closed, all of it is the button, so all of it answers the pointer. Open, only its first line is one, and a
+   darker strip inside the card would look like another card, so there just the arrow answers. */
+.fold {
+  transition: background-color 0.15s;
+}
+details.fold:not([open]):hover,
+.fold:has(> button[aria-expanded='false']:hover) {
+  background: var(--color-slate-200);
+}
+.fold > button:hover .fold-arrow {
+  color: var(--color-ink);
+}
+main details:not(.maplibregl-ctrl) > summary:hover::after {
+  border-color: var(--color-ink);
+}
+
+/* The last time fades out, which says that there are more. */
+.time-list {
+  scrollbar-width: none;
+  mask-image: linear-gradient(#000 calc(100% - 36px), transparent);
+}
+.time-list::-webkit-scrollbar {
+  display: none;
 }
 
 /* This only gets the focus from code, so screen readers start at the answer. */
@@ -144,101 +295,93 @@ input:focus-visible {
   outline: none;
 }
 
-/* The recommendation, as a road sign: a flat colour with a light line just inside the edge. */
-.road-sign {
-  border-radius: 14px;
-  padding: 5px;
+/* The answer is the one solid block on the page. Inside it --color-ink is what is written and --color-white the block itself, like
+   on the dark page. */
+.answer {
+  --color-ink: #fff;
+  --color-white: var(--color-answer);
+  --color-calm: #8ee0ad;
+  --color-road: #3fae6c;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--color-white);
+  color: var(--color-ink);
 }
-.road-sign > div {
-  border: 2.5px solid currentColor;
-  border-radius: 10px;
-  padding: 14px 16px 13px;
+.answer-caution {
+  --color-ink: #111113;
+  --color-white: #ffcc33;
+  --color-road: #24854a;
+}
+/* Moderate has the yellow of the block, so there the road gets an edge. */
+.answer-caution .answer-road {
+  box-shadow: 0 0 0 1.5px var(--color-ink);
+}
+.answer-stop {
+  --color-white: #b01f24;
 }
 
-/* A loading placeholder: the real elements, with their text drawn as a thick grey line and their colours taken out.
-   It only appears after 0.3 s, so nothing flashes when the wait is short. Its space is there from the start. */
-@layer components {
-  .skeleton {
-    --bone: color-mix(in srgb, var(--color-slate-300) 85%, var(--color-white));
-    position: relative;
-    --color-ink: color-mix(in srgb, var(--color-slate-400) 65%, var(--color-white)); /* the dark edge of the chosen route */
+/* It drives from the start to the end once, when the answer arrives. */
+.answer-truck {
+  position: absolute;
+  top: 50%;
+  left: calc(100% - 30px);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-top: -15px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-white);
+  box-shadow: 0 0 0 3px var(--color-white);
+  animation: answer-truck 2.6s 0.2s cubic-bezier(0.45, 0, 0.2, 1) backwards;
+}
+@keyframes answer-truck {
+  from {
+    left: 0;
   }
 }
+
+/* Loading: grey bars that breathe together. They only appear after 0.3 s, so nothing flashes when the wait is short. Their space is
+   there from the start. */
 .skeleton,
 .map-skeleton {
-  overflow: clip;
-  pointer-events: none;
-  animation: skeleton-appear 0.2s 0.3s both;
+  animation: skeleton-appear 0.25s 0.3s both;
 }
 @keyframes skeleton-appear {
   from {
     opacity: 0;
   }
 }
-/* A band of light that passes over the grey. On white it can't be seen. */
-.skeleton::after,
-.map-skeleton::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 20;
-  background: linear-gradient(100deg, transparent 30%, var(--shimmer, rgb(255 255 255 / 0.75)) 50%, transparent 70%);
-  transform: translateX(-100%);
-  animation: skeleton-shimmer 1.6s ease-in-out infinite;
-}
-@keyframes skeleton-shimmer {
-  to {
-    transform: translateX(100%);
+@layer components {
+  .bone {
+    border-radius: 99px;
+    background: var(--color-slate-200);
+    animation: bone 1.5s ease-in-out infinite alternate;
   }
 }
-.skeleton * {
-  color: transparent !important;
-  text-decoration: line-through 0.7em var(--bone);
-  text-decoration-skip-ink: none;
+.bg-slate-100 .bone {
+  background: var(--color-slate-300);
 }
-.skeleton img,
-.skeleton svg,
-.skeleton .bg-ink,
-.skeleton .bg-sign-go,
-.skeleton .bg-slate-200,
-.skeleton [style*='background'] {
-  background: var(--bone) !important;
-  border-color: transparent;
-}
-.skeleton .border-slate-500 {
-  border-color: var(--bone);
-}
-.skeleton svg {
-  border-radius: 5px;
-}
-/* Small details only make the grey untidy. Their space stays, so the size is still right. */
-.skeleton .skeleton-skip,
-.skeleton .skeleton-skip * {
-  visibility: hidden;
-}
-.skeleton .road-sign {
-  background: var(--color-slate-100) !important;
-}
-.skeleton .road-sign > div {
-  border-color: var(--color-white);
+@keyframes bone {
+  to {
+    opacity: 0.45;
+  }
 }
 
-/* The map before it can draw: a quiet road map with its zoom buttons. The light stops after a while, because it stays under the map. */
+/* The map before it can draw: a quiet road map with its zoom buttons. */
 .map-skeleton {
   position: absolute;
   inset: 0;
-  background: var(--land, #f1ece0)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='300' fill='none' stroke='%23fbf9f4'%3E%3Cpath d='M0 80C90 80 120 150 210 150S330 80 420 80M130 0C130 90 210 90 210 150S290 220 290 300' stroke-width='9'/%3E%3Cpath d='M0 220C70 220 90 260 130 300M130 0C130 0 90 40 0 40M210 150C300 170 340 40 420 40M210 150C200 220 60 170 0 220M420 220C360 220 330 190 290 230' stroke-width='4'/%3E%3C/svg%3E")
+  background: var(--land, #f3f3f4)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='300' fill='none' stroke='%23fff'%3E%3Cpath d='M0 80C90 80 120 150 210 150S330 80 420 80M130 0C130 90 210 90 210 150S290 220 290 300' stroke-width='9'/%3E%3Cpath d='M0 220C70 220 90 260 130 300M130 0C130 0 90 40 0 40M210 150C300 170 340 40 420 40M210 150C200 220 60 170 0 220M420 220C360 220 330 190 290 230' stroke-width='4'/%3E%3C/svg%3E")
     center;
-}
-.map-skeleton::after {
-  animation-iteration-count: 15;
 }
 .map-skeleton span {
   position: absolute;
   right: 10px;
   width: 31px;
-  border-radius: 4px;
+  border-radius: 12px;
   background: #fff;
 }
 .map-skeleton-zoom {
@@ -252,64 +395,27 @@ input:focus-visible {
   height: 31px;
 }
 
-/* A chosen route takes the colour of its line on the map. */
 .route-card {
-  border: 1px solid var(--color-slate-300);
-  background: var(--color-white);
-  transition:
-    box-shadow 0.15s,
-    border-color 0.15s;
+  background: var(--color-slate-100);
+  transition: background-color 0.15s;
 }
 .route-card:hover {
-  border-color: var(--route);
-  box-shadow: 0 4px 14px rgb(23 33 43 / 0.12);
+  background: var(--color-slate-200);
 }
-.route-card-selected {
-  border-color: var(--route);
-  background: color-mix(in srgb, var(--route) var(--tint, 6%), var(--color-white));
-  box-shadow: inset 0 0 0 1.5px var(--route);
+/* It is the button of the card, so it answers when the pointer is anywhere on it. */
+.route-card:hover .show-on-map {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
+.route-card-selected,
 .route-card-selected:hover {
-  box-shadow:
-    inset 0 0 0 1.5px var(--route),
-    0 4px 14px rgb(23 33 43 / 0.12);
+  background: var(--color-white);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
 }
-/* It drives the whole road once, when the route is chosen. */
-.road-truck {
-  --color-ink: #17212b;
-  position: absolute;
-  top: 50%;
-  left: 100%;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: var(--color-ink);
-  color: #fff;
-  box-shadow: 0 1px 4px rgb(23 33 43 / 0.4);
-  translate: -100% -50%;
-  opacity: 0;
-  animation: road-truck 1.8s cubic-bezier(0.45, 0, 0.3, 1);
-}
-@keyframes road-truck {
-  0% {
-    left: 0;
-    translate: 0 -50%;
-    opacity: 1;
-  }
-  88% {
-    left: 100%;
-    translate: -100% -50%;
-    opacity: 1;
-  }
-}
-
 /* The panel draws the bars. The thumb is a line through them with a knob at the bottom, and all of it can be dragged. */
 .heat-slider {
   --thumb:
-    radial-gradient(circle at 50% calc(100% - 13px), var(--color-ink) 7.5px, var(--color-white) 8px 11px, transparent 11.5px),
+    radial-gradient(circle at 50% calc(100% - 13px), var(--color-ink) 5.5px, var(--color-white) 6px 8px, transparent 8.5px),
     linear-gradient(var(--color-ink), var(--color-ink)) center 16px / 2.5px calc(100% - 34px) no-repeat;
   width: 100%;
   height: 100%;
@@ -353,17 +459,35 @@ input:focus-visible {
 
 /* Below: elements that MapLibre creates, outside React. */
 
+#map .maplibregl-ctrl-group {
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.18);
+}
+/* The credits of the map: at the bottom on phones. On large screens the panels cover that corner, so they go to the top. */
+@media (min-width: 1024px) {
+  #map .maplibregl-ctrl-bottom-left {
+    top: 10px;
+    bottom: auto;
+    left: 424px;
+    transition: left 0.3s;
+  }
+  [data-map-only] #map .maplibregl-ctrl-bottom-left {
+    left: 0;
+  }
+}
+
 #map canvas {
   transition: opacity 0.2s;
 }
 
 .end-pin {
-  --color-ink: #17212b;
+  --color-ink: #111113;
   background: var(--color-ink);
   color: #fff;
   font: 700 12px/1 var(--font-sans);
-  padding: 6px 9px 4px;
-  border-radius: 6px;
+  padding: 5px 10px;
+  border-radius: 99px;
   border: 2px solid #fff;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
 }
@@ -375,10 +499,10 @@ input:focus-visible {
   background: var(--color-white);
   color: var(--color-ink);
   font: 700 13px/1 var(--font-sans);
-  padding: 3px 9px 3px 3px;
+  padding: 4px 11px 4px 4px;
   border: 0;
-  border-radius: 7px;
-  box-shadow: 0 1px 5px rgb(23 33 43 / 0.4);
+  border-radius: 99px;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.4);
   cursor: pointer;
 }
 .route-tag b {
@@ -386,8 +510,7 @@ input:focus-visible {
   place-items: center;
   width: 22px;
   height: 22px;
-  padding-top: 2px;
-  border-radius: 5px;
+  border-radius: 50%;
   color: var(--color-on-route);
 }
 
@@ -404,14 +527,14 @@ input:focus-visible {
 
 /* The halo has the colour of the weather the truck is in. */
 .truck-marker {
-  --color-ink: #17212b;
+  --color-ink: #111113;
   width: 60px;
   height: 60px;
   pointer-events: none; /* clicks go to the checkpoint under it */
 }
 .truck-marker svg {
   display: block;
-  filter: drop-shadow(0 1px 2px rgb(23 33 43 / 0.45));
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.45));
 }
 .truck-marker .halo {
   fill: rgb(255 255 255 / 0.72);
@@ -434,7 +557,7 @@ input:focus-visible {
   stroke-linecap: round;
 }
 .truck-marker .cab {
-  fill: var(--color-sign-go);
+  fill: var(--color-ink);
   stroke: var(--color-ink);
   stroke-width: 1.8;
   stroke-linejoin: round;
@@ -455,7 +578,7 @@ input:focus-visible {
 .checkpoint-info .risk-badge {
   justify-self: start;
   margin: 4px 0;
-  padding: 5px 9px 3px; /* the letters sit high in this font */
+  padding: 4px 9px;
   line-height: 1;
   border-radius: 999px;
   font-weight: 600;
@@ -469,10 +592,10 @@ input:focus-visible {
 /* "#map" makes these win over MapLibre's own CSS, which loads later. */
 #map .maplibregl-popup:not(.cell-tip) .maplibregl-popup-content {
   padding: 14px 16px 12px;
-  border-radius: 12px;
-  box-shadow: 0 4px 16px rgb(23 33 43 / 0.28);
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.28);
 }
-/* 5px inside the corner, so its 7px radius runs parallel to the popup's 12px. */
+/* 5px inside the corner, so its 11px radius runs parallel to the popup's 16px. */
 #map .maplibregl-popup-close-button {
   top: 5px;
   right: 5px;
@@ -480,8 +603,8 @@ input:focus-visible {
   place-items: center;
   width: 28px;
   height: 28px;
-  padding: 3px 0 0; /* the cross sits high in this font */
-  border-radius: 7px;
+  padding: 0;
+  border-radius: 11px;
   font-size: 18px;
   line-height: 1;
 }
@@ -503,28 +626,14 @@ input:focus-visible {
   body {
     color-scheme: dark;
   }
-  .skeleton,
   .map-skeleton {
-    --shimmer: rgb(255 255 255 / 0.07);
-  }
-  .map-skeleton {
-    --land: #1a232d;
+    --land: #232326;
   }
   .map-skeleton::before {
     content: '';
     position: absolute;
     inset: 0;
-    background: rgb(26 35 45 / 0.85); /* over the pale roads */
-  }
-  .route-card {
-    --tint: 16%;
-  }
-  .route-card:hover,
-  .route-card-selected {
-    border-color: color-mix(in srgb, var(--route) 75%, #fff);
-  }
-  .route-card-selected {
-    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--route) 75%, #fff);
+    background: rgb(36 36 39 / 0.85); /* over the pale roads */
   }
   /* The darkest colours need an edge on a dark page. */
   .risk-dot,

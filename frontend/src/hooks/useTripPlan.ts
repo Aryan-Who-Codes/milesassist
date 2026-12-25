@@ -81,6 +81,12 @@ export function useTripPlan({ onStart, onFail, onSettled, onForm }: Callbacks) {
     showForm(null)
   }
 
+  /** An entry of its own, so Back returns to the plan that was on screen. */
+  function startOver() {
+    history.pushState(null, '', withoutHash())
+    showForm(null)
+  }
+
   const showEntry = useEffectEvent(() => {
     const id = entryId()
     const entry = id === undefined ? undefined : entries.current.get(id)
@@ -102,5 +108,5 @@ export function useTripPlan({ onStart, onFail, onSettled, onForm }: Callbacks) {
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
-  return { plan: data, error, isPending, values: variables?.values, trip: variables?.request, submit, cancel }
+  return { plan: data, error, isPending, values: variables?.values, trip: variables?.request, submit, cancel, startOver }
 }

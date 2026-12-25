@@ -28,8 +28,8 @@ interface Props {
 function Answer({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="flex h-5 items-center gap-1.5 whitespace-nowrap">
-      <dt className="pt-0.5">{name}:</dt>
-      <dd className="skeleton-skip flex items-center gap-1.5 font-bold text-ink">{children}</dd>
+      <dt>{name}:</dt>
+      <dd className="flex items-center gap-1.5 font-bold text-ink">{children}</dd>
     </div>
   )
 }
@@ -37,7 +37,7 @@ function Answer({ name, children }: { name: string; children: ReactNode }) {
 const RiskName = ({ risk }: { risk: RiskMeta }) => (
   <>
     <RiskSwatch risk={risk} color={risk.heat} />
-    <span className="pt-0.5">{risk.label}</span>
+    <span>{risk.label}</span>
   </>
 )
 
@@ -101,9 +101,10 @@ export function HeatmapPanel({ plan, heatmap, route, controllerRef }: Props) {
   return (
     <section
       aria-label="Forecast map"
-      className="on-map grid grid-cols-1 items-center rounded-xl bg-white p-4 pb-3 shadow-[0_2px_14px_rgb(23_33_43/0.28)] sm:grid-cols-[1fr_auto]"
+      className="on-map rounded-3xl bg-white p-4 shadow-[0_8px_32px_rgb(0_0_0/0.16)] sm:p-5 short:px-5 short:py-4"
     >
-      <div className="flex items-center gap-3.5">
+      {/* now */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <button
           type="button"
           onClick={() => setPlaying(!playing)}
@@ -112,88 +113,78 @@ export function HeatmapPanel({ plan, heatmap, route, controllerRef }: Props) {
         >
           <Icon name={playing ? 'pause' : 'play'} className="h-5 w-5" />
         </button>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <label htmlFor={id} className="sr-only">
             Forecast map
           </label>
           <output
             htmlFor={id}
             aria-live="off"
-            className="flex items-baseline gap-2 text-base leading-tight sm:text-lg sm:leading-tight font-bold whitespace-nowrap tabular-nums"
+            className="flex items-baseline gap-2 text-lg leading-tight font-semibold tracking-[-0.025em] whitespace-nowrap tabular-nums max-sm:text-base"
           >
             {time}
-            <span className="skeleton-skip text-sm font-medium text-slate-600 max-[22rem]:hidden">
+            <span className="text-[13px] font-medium tracking-normal text-slate-600 max-[22rem]:hidden">
               {hour ? `+${hour} h` : 'start'}
               <span className="hidden sm:inline">, {light}</span>
             </span>
           </output>
           {/* Two answers, because they often differ: the storm can be near the routes without the truck ever meeting it. */}
-          <dl className="mt-1 grid gap-x-4 gap-y-0.5 text-sm text-slate-700 sm:grid-flow-col sm:justify-start">
+          <dl className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-slate-600">
             <Answer name={hour > arrival ? 'Your truck' : 'On your road'}>
-              {hour > arrival ? (
-                <span className="pt-0.5">has arrived</span>
-              ) : (
-                <RiskName risk={RISK_BY_KEY[truckRisk(route, plan.departure_utc, hour)]} />
-              )}
+              {hour > arrival ? <span>has arrived</span> : <RiskName risk={RISK_BY_KEY[truckRisk(route, plan.departure_utc, hour)]} />}
             </Answer>
-            <Answer name="Worst nearby">{worst ? <RiskName risk={worst} /> : <span className="pt-0.5">no forecast</span>}</Answer>
+            <Answer name="Worst nearby">{worst ? <RiskName risk={worst} /> : <span>no forecast</span>}</Answer>
           </dl>
         </div>
-      </div>
-
-      <ul
-        aria-label="Legend"
-        className="skeleton-skip order-last mt-3 flex flex-wrap gap-x-3.5 gap-y-1.5 border-t border-slate-200 pt-3 text-[13px] sm:order-none sm:mt-0 sm:max-w-68 sm:justify-end sm:border-0 sm:pt-0"
-      >
-        {RISK_LEVELS.map((risk) => (
-          <li key={risk.key} className="flex items-center gap-1.5">
-            <RiskSwatch risk={risk} color={risk.heat} />
-            <span className="pt-0.5">{risk.label}</span>
-          </li>
-        ))}
-      </ul>
-
-      <div className="skeleton-skip mt-1.5 flex items-center justify-between gap-3 sm:col-span-2">
-        <h2 className="text-sm leading-tight font-bold">Worst weather around your routes, hour by hour</h2>
         <button
           type="button"
           aria-pressed={riding}
           onClick={toggleRide}
-          className={`flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 pt-0.5 text-sm font-bold pointer-coarse:min-h-11 ${
+          className={`flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-[13px] font-semibold max-sm:w-full pointer-coarse:min-h-11 ${
             riding ? 'bg-ink text-white' : 'bg-slate-100 hover:bg-slate-200'
           }`}
         >
-          <Icon name="van" className="-mt-0.5 h-[18px] w-[18px]" />
+          <Icon name="van" className="h-[18px] w-[18px]" />
           {riding ? 'End ride' : 'Ride along'}
         </button>
       </div>
+
       {/* One bar per hour, higher and darker when the weather is worse. The slider lies over them. */}
-      <div className="relative mt-1.5 h-19 sm:col-span-2">
-        <div className="absolute inset-x-3 top-4 bottom-3.5 border-b border-slate-300" aria-hidden="true">
+      <h2 className="mt-5 text-[13px] leading-tight font-semibold tracking-normal short:mt-3">
+        Worst weather around your routes, hour by hour
+      </h2>
+      <div className="relative mt-2 h-24 short:mt-1 short:h-17 tall:h-28">
+        <div className="absolute inset-x-3 top-5 bottom-5" aria-hidden="true">
           {levels.map((level, i) => (
             <span
               key={i}
-              className="risk-bar absolute bottom-0 -translate-x-1/2 rounded-t-[3px]"
+              className="risk-bar absolute bottom-0 -translate-x-1/2 rounded-full"
               style={{
                 left: `${(i / heatmap.hours) * 100}%`,
-                width: `${80 / heatmap.hours}%`,
+                width: `${72 / heatmap.hours}%`,
                 height: `${BAR_HEIGHTS[level] ?? 30}%`,
                 background: RISK_LEVELS[level]?.heat ?? 'var(--color-slate-200)',
-                opacity: i > arrival ? 0.35 : 1, // the truck is no longer on the road
               }}
             />
           ))}
         </div>
+        <span aria-hidden="true" className="absolute inset-x-3 bottom-[13px] h-px bg-slate-300" />
+        {/* The hours on the road are a road. The bars all keep their full colour, because a paler one would look like calmer weather. */}
+        <span
+          aria-hidden="true"
+          className="absolute bottom-[11px] left-3 h-[5px] rounded-full bg-ink"
+          style={{ width: arrives ? `calc((100% - 24px) * ${arrival / heatmap.hours})` : 'calc(100% - 24px)' }}
+        />
         {arrives && (
           <span
             aria-hidden="true"
-            className="skeleton-skip absolute top-0 bottom-3.5 border-l-2 border-dotted border-ink"
+            className="absolute top-0 bottom-3.5 border-l-2 border-dotted border-ink"
             style={{ left: thumbAt(arrival, heatmap.hours) }}
           >
             <span
-              className={`absolute top-0 flex items-center gap-1 text-[13px] leading-none font-bold whitespace-nowrap ${arrival > 30 ? 'right-1.5' : 'left-1.5'}`}
+              className={`absolute top-0 flex items-center gap-1 text-[13px] leading-none font-semibold whitespace-nowrap ${arrival > 30 ? 'right-1.5' : 'left-1.5'}`}
             >
-              <Icon name="flag" className="-mt-0.5 h-3.5 w-3.5" />
+              <Icon name="flag" className="h-3.5 w-3.5" />
               {route.label} arrives
             </span>
           </span>
@@ -210,7 +201,7 @@ export function HeatmapPanel({ plan, heatmap, route, controllerRef }: Props) {
           className="heat-slider absolute inset-0"
         />
       </div>
-      <div className="skeleton-skip relative mt-0.5 h-4 sm:col-span-2 text-xs text-slate-600 tabular-nums" aria-hidden="true">
+      <div className="relative mt-1 h-4 text-xs text-slate-600 tabular-nums" aria-hidden="true">
         {TICKS.map((tick) => (
           <span
             key={tick}
@@ -221,9 +212,21 @@ export function HeatmapPanel({ plan, heatmap, route, controllerRef }: Props) {
           </span>
         ))}
       </div>
-      <p className="skeleton-skip mt-2 text-xs leading-snug text-slate-600 sm:col-span-2">
-        Squares on the map: the hour you choose here. Dots: the weather when you get there.
-      </p>
+
+      {/* what the colours, the squares and the dots mean */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 border-t border-slate-200 pt-3.5 text-xs text-slate-600 short:mt-3 short:pt-3">
+        <ul aria-label="Legend" className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-ink">
+          {RISK_LEVELS.map((risk) => (
+            <li key={risk.key} className="flex items-center gap-1.5">
+              <RiskSwatch risk={risk} color={risk.heat} />
+              <span>{risk.label}</span>
+            </li>
+          ))}
+        </ul>
+        <p title="Squares on the map: the hour you choose here. Dots: the weather when you get there.">
+          Squares: this hour. Dots: when you get there.
+        </p>
+      </div>
     </section>
   )
 }

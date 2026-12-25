@@ -1,23 +1,21 @@
 import type { Interval } from '../api/types'
-import type { IconName } from '../lib/icons'
-import { Icon } from './Icon'
 
-const CHOICES: { value: Interval; hint: string; icon: IconName }[] = [
-  { value: 10, hint: 'most detail', icon: 'every10' },
-  { value: 25, hint: 'balanced', icon: 'every25' },
-  { value: 50, hint: 'quickest', icon: 'every50' },
+const CHOICES: { value: Interval; hint: string }[] = [
+  { value: 10, hint: 'Most detail, takes the longest.' },
+  { value: 25, hint: 'A good balance of detail and speed.' },
+  { value: 50, hint: 'Quickest, with less detail.' },
 ]
 
 export function IntervalField({ value, onChange }: { value: Interval; onChange: (value: Interval) => void }) {
   return (
-    <fieldset>
-      <legend className="mb-1.5 text-[15px] font-semibold text-ink">Check the weather every</legend>
-      <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
+    <fieldset className="rounded-xl bg-white p-3">
+      <legend className="float-left mb-2.5 text-sm font-semibold text-ink">Check the weather every</legend>
+      <div className="clear-both grid grid-cols-3 rounded-full bg-slate-100 p-1">
         {CHOICES.map((choice) => (
           <label
             key={choice.value}
-            className={`cursor-pointer rounded-md px-3 py-2 leading-tight text-center text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-sign-go ${
-              value === choice.value ? 'bg-ink text-white' : 'text-slate-800 hover:bg-slate-200'
+            className={`flex h-8 cursor-pointer items-center justify-center rounded-full text-[13px] font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-sign-go pointer-coarse:h-10 ${
+              value === choice.value ? 'bg-ink text-white' : 'text-slate-800 hover:text-ink'
             }`}
           >
             <input
@@ -27,12 +25,11 @@ export function IntervalField({ value, onChange }: { value: Interval; onChange: 
               checked={value === choice.value}
               onChange={() => onChange(choice.value)}
             />
-            <Icon name={choice.icon} className="mx-auto h-6 w-6" />
-            <span className="text-[15px] font-bold">{choice.value} miles</span>
-            <span className="block text-xs">{choice.hint}</span>
+            {choice.value} miles
           </label>
         ))}
       </div>
+      <p className="mt-2 text-xs leading-snug text-slate-600">{CHOICES.find((choice) => choice.value === value)?.hint}</p>
     </fieldset>
   )
 }

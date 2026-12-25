@@ -1,81 +1,73 @@
-import { type ReactNode, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ApiError } from '../api/client'
+import { useJustOver } from '../hooks/useJustOver'
 import type { WakeState } from '../hooks/useServerWake'
-import { Icon } from './Icon'
+import type { IconName } from '../lib/icons'
+import { Message, Spinner, type Tone } from './Message'
 import { SignSkeleton } from './Skeletons'
 
-const TITLES: Record<string, string> = {
-  invalid_request: 'Please check the trip',
-  no_route: 'No truck route found',
-  forecast_unavailable: 'The forecast does not reach that far',
-  rate_limited: 'Too many requests right now',
-  upstream_timeout: 'A service took too long',
-  upstream_error: 'A service had a problem',
-  upstream_auth: 'Server setup problem',
-  not_configured: 'Server setup problem',
-  timeout: 'The server took too long',
-  network: 'Could not reach the server',
-  offline: 'You are offline',
+interface Problem {
+  tone: Tone
+  icon?: IconName
+  title: string
+  retry?: boolean // the same request can work the next time
 }
 
-const WORTH_RETRYING = ['rate_limited', 'upstream_timeout', 'upstream_error', 'internal_error', 'timeout', 'network', 'offline']
+/** A trip that has to be changed is a warning: nothing is broken. For the rest the driver can only try again, or not even that. */
+const PROBLEMS: Record<string, Problem> = {
+  invalid_request: { tone: 'warning', title: 'Please check the trip' },
+  no_route: { tone: 'warning', icon: 'route', title: 'No truck route found' },
+  forecast_unavailable: { tone: 'warning', icon: 'calendar', title: 'The forecast does not reach that far' },
+  rate_limited: { tone: 'warning', icon: 'hourglass', title: 'Too many requests right now', retry: true },
+  upstream_timeout: { tone: 'error', title: 'A service took too long', retry: true },
+  upstream_error: { tone: 'error', title: 'A service had a problem', retry: true },
+  upstream_auth: { tone: 'error', title: 'Server setup problem' },
+  not_configured: { tone: 'error', title: 'Server setup problem' },
+  timeout: { tone: 'error', title: 'The server took too long', retry: true },
+  network: { tone: 'error', icon: 'offline', title: 'Could not reach the server', retry: true },
+  offline: { tone: 'error', icon: 'offline', title: 'You are offline', retry: true },
+}
+const UNKNOWN_PROBLEM: Problem = { tone: 'error', title: 'Something went wrong', retry: true }
 
-export function ErrorAlert({ error, onRetry }: { error: ApiError; onRetry: () => void }) {
+export function PlanProblem({ error, onRetry }: { error: ApiError; onRetry: () => void }) {
+  const { tone, icon, title, retry } = PROBLEMS[error.code] ?? UNKNOWN_PROBLEM
   return (
-    <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-red-950">
-      <h2 className="font-bold">{TITLES[error.code] ?? 'Something went wrong'}</h2>
-      <p className="mt-1 text-sm">{error.message}</p>
-      {WORTH_RETRYING.includes(error.code) && (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-3 min-h-11 rounded-lg border border-red-700 px-4 text-sm font-semibold text-red-900 hover:bg-red-100"
-        >
-          Try again
-        </button>
-      )}
-    </div>
+    <Message tone={tone} icon={icon} title={title} action={retry ? { label: 'Try again', onClick: onRetry } : undefined}>
+      {error.message}
+    </Message>
   )
 }
 
-export function ServerWakeBanner({ state }: { state: WakeState }) {
-  if (state === 'waking') {
+/** The connection and the server, one message at a time: without a connection the server doesn't matter. */
+export function ConnectionMessage({ online, wake, hasPlan }: { online: boolean; wake: WakeState; hasPlan: boolean }) {
+  const backOnline = useJustOver(!online)
+  const serverIsBack = useJustOver(wake === 'waking' || wake === 'unreachable')
+  if (!online) {
     return (
-      <Note role="status">
-        <strong>The server is waking up.</strong> It sleeps when nobody uses it and can take a minute to start. This page keeps checking, so
-        fill in the trip meanwhile.
-      </Note>
+      <Message tone="warning" icon="offline" title="You are offline">
+        {hasPlan
+          ? 'This plan stays here as long as the page is open, but its forecast can be out of date.'
+          : 'You can plan a trip when the connection is back. What you typed stays here.'}
+      </Message>
     )
   }
-  if (state === 'unreachable') {
+  if (wake === 'waking') {
     return (
-      <Note role="status">
-        <strong>The server is not answering.</strong> Check your connection and reload the page.
-      </Note>
+      <Message tone="busy" title="The server is waking up">
+        It sleeps when nobody uses it and can take a minute to start. Fill in the trip meanwhile.
+      </Message>
     )
   }
+  if (wake === 'unreachable') {
+    return (
+      <Message tone="error" title="The server is not answering" action={{ label: 'Reload the page', onClick: () => location.reload() }}>
+        Check your connection first.
+      </Message>
+    )
+  }
+  if (backOnline) return <Message tone="success" title="You are back online" />
+  if (serverIsBack) return <Message tone="success" title="The server is ready" />
   return null
-}
-
-export function OfflineBanner({ hasPlan }: { hasPlan: boolean }) {
-  return (
-    <Note role="status">
-      <strong>You are offline.</strong>{' '}
-      {hasPlan
-        ? 'This plan stays here as long as the page is open, but its forecast can be out of date.'
-        : 'You can plan a trip when the connection is back. What you typed stays here.'}
-    </Note>
-  )
-}
-
-export function Note({ children, role }: { children: ReactNode; role?: string }) {
-  return (
-    <div role={role} className={`flex gap-2.5 rounded-lg p-3 text-[15px] leading-snug text-ink ${role ? 'bg-slate-100' : 'bg-warn-soft'}`}>
-      {/* a status message is news, not a warning */}
-      {!role && <Icon name="warning" className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />}
-      <p>{children}</p>
-    </div>
-  )
 }
 
 const SLOW_AFTER_S = 25
@@ -90,10 +82,10 @@ export function LoadingPlan() {
   return (
     <div>
       <SignSkeleton />
-      <div className="mt-3 flex min-h-[5.875rem] gap-3 text-[15px] leading-normal text-slate-700">
-        <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-[3px] border-slate-300 border-t-sign-go" aria-hidden="true" />
+      <div className="mt-3 flex min-h-[5.875rem] gap-3 text-[13px] leading-snug text-slate-600">
+        <Spinner />
         <div>
-          <p className="font-semibold text-ink">
+          <p className="mb-0.5 text-sm font-semibold text-ink">
             Finding truck routes and checking the forecast…{' '}
             <span className="font-normal text-slate-600 tabular-nums" aria-hidden="true">
               {seconds} s

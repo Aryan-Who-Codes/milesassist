@@ -228,14 +228,14 @@ describe('what the driver is told about a plan', () => {
   it('has notes for long drives, distant forecasts, gusts and missing parts', () => {
     const notesFor = (route: Parameters<typeof makeRoute>[1]) => planNotes(makePlan({ routes: [makeRoute('B', route)] }))
     expect(planNotes(makePlan())).toEqual([])
-    expect(notesFor({ duration_seconds: 12 * 3600 })[0]).toMatch(/more than 11 hours/)
-    expect(notesFor({ arrival_utc: '2027-01-14T14:00:00Z' })[0]).toMatch(/day before you leave/)
-    expect(notesFor({ checkpoints: [makeCheckpoint({ mile: 75, gust_mph: 51.6 })] })[0]).toMatch(
-      /Gusts reach 52 mph near mile 75 of Route B/,
-    )
-    expect(planNotes(makePlan({ heatmap: null, routes_note: 'Only one route.' }))).toEqual([
+    expect(notesFor({ duration_seconds: 12 * 3600 })[0].text).toMatch(/more than 11 hours/)
+    expect(notesFor({ arrival_utc: '2027-01-14T14:00:00Z' })[0].text).toMatch(/day before you leave/)
+    expect(notesFor({ checkpoints: [makeCheckpoint({ mile: 75, gust_mph: 51.6 })] })[0].title).toMatch(/^Gusts to 52 mph near mile 75$/)
+    expect(notesFor({ checkpoints: [makeCheckpoint({ gust_mph: 51.6 })] })[0].urgent).toBe(true)
+    expect(notesFor({ arrival_utc: '2027-01-14T14:00:00Z' })[0].urgent).toBe(false)
+    expect(planNotes(makePlan({ heatmap: null, routes_note: 'Only one route.' })).map(({ text }) => text)).toEqual([
       'Only one route.',
-      'The forecast map is not available right now. The routes and their ratings are complete.',
+      'The routes and their ratings are complete.',
     ])
   })
 })
@@ -285,4 +285,13 @@ it('gives the recommended route the same colour in every plan', () => {
   expect(routeColor(first, 'A')).toBe(routeColor(second, 'C'))
   expect(new Set(['A', 'B', 'C'].map((id) => routeColor(first, id))).size).toBe(3)
   expect(routeColor(first, 'A')).toBe('light-dark(#23407c, #c2d0ff)')
+})
+
+it('says which routes leave the US', () => {
+  const routes = [makeRoute('A', { abroad: ['Canada'] }), makeRoute('B'), makeRoute('C', { abroad: ['Canada'] })]
+  expect(planNotes(makePlan({ routes }))[0].title).toBe('Route A and Route C go through Canada')
+  // urgent only for the route that is chosen
+  expect(planNotes(makePlan({ routes }), undefined, routes[0])[0].urgent).toBe(true)
+  expect(planNotes(makePlan({ routes }), undefined, routes[1])[0].urgent).toBe(false)
+  expect(planNotes(makePlan({ routes: [makeRoute('B')] }))).toEqual([])
 })

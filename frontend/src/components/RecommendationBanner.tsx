@@ -1,36 +1,62 @@
-import type { Plan, Route } from '../api/types'
+import type { ReactNode } from 'react'
+import type { Plan, Route, Stop } from '../api/types'
 import { requiredBreaks } from '../lib/breaks'
-import { formatTime } from '../lib/format'
+import type { GoodDeparture } from '../lib/betterDeparture'
+import type { IconName } from '../lib/icons'
+import { formatMiles, formatTime, formatTyped } from '../lib/format'
 import { riskVerdict } from '../lib/notes'
+import { RISK_BY_KEY, RISK_LEVELS } from '../lib/risk'
 import { Icon } from './Icon'
 import { RankingTable } from './RankingTable'
+import { TakeAlong } from './TakeAlong'
 
-// The colours of US road signs: green shows the way, yellow warns, red stops.
-const SIGNS = {
-  go: 'bg-sign-go text-on-sign',
-  caution: 'bg-sign-warn text-on-warn',
-  stop: 'bg-sign-stop text-on-sign',
+// Dark when the way is clear. Yellow warns and red stops, as on the road.
+const ANSWER = { go: 'answer', caution: 'answer answer-caution', stop: 'answer answer-stop' }
+
+/** One thing to know: what it is in a few words, and one line more. */
+function Fact({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
+  return (
+    <li className="flex gap-3 px-4 py-3">
+      <Icon name={icon} className="mt-px h-[18px] w-[18px]" />
+      <div className="min-w-0 flex-1">
+        <h3 className="text-sm leading-tight font-semibold tracking-[-0.015em]">{title}</h3>
+        <p className="mt-1 text-[13px] leading-snug text-slate-600">{children}</p>
+      </div>
+    </li>
+  )
 }
 
 /** Answers "which way, and is it safe?" first. The reasoning comes after. */
-export function RecommendationBanner({ plan }: { plan: Plan }) {
+export function RecommendationBanner({ plan, good }: { plan: Plan; good: GoodDeparture | null }) {
   const { reason, trade_off, do_not_travel } = plan.recommendation
-  const breaks = requiredBreaks(plan.routes[0])
+  const [best] = plan.routes
+  const breaks = requiredBreaks(best)
   return (
     <section aria-label="Recommendation" role={do_not_travel ? 'alert' : undefined}>
       <RecommendationSign plan={plan} />
-      <p className="mt-3 text-[15px] leading-normal text-slate-700">
-        {!do_not_travel && 'Why: '}
-        {reason}
-      </p>
-      {trade_off && !do_not_travel && <p className="mt-1 text-[15px] leading-normal text-slate-700">{trade_off}</p>}
-      {/* a longer drive needs a night's rest too, and gets a warning (lib/notes.ts) */}
-      {breaks && !breaks.rests && !do_not_travel && (
-        <p className="mt-1 text-[15px] leading-normal text-slate-700">
-          US rules ask for a 30 min break after 8 hours of driving, so by mile {Math.floor(breaks.stops[0].mile)}. With it you arrive{' '}
-          {formatTime(breaks.arrival, plan.destination.timezone)}.
-        </p>
-      )}
+      <ul className="mt-3 divide-y divide-slate-200 rounded-2xl bg-slate-100">
+        <Fact icon="route" title={`Why ${best.label}`}>
+          {reason} {!do_not_travel && trade_off}
+        </Fact>
+        {/* a longer drive needs a night's rest too, and gets a warning (lib/notes.ts) */}
+        {breaks && !breaks.rests && !do_not_travel && (
+          <Fact icon="pause" title={`30 min break by mile ${Math.floor(breaks.stops[0].mile)}`}>
+            US rules ask for it after 8 hours of driving. With it you arrive {formatTime(breaks.arrival, plan.destination.timezone)}.
+          </Fact>
+        )}
+        {good && (
+          <Fact icon="clock" title="Good time to leave">
+            {good.until ? (
+              <>
+                {good.route.label} looks Low if you leave by <strong className="font-semibold text-ink">{formatTyped(good.until)}</strong>
+                {good.next === null ? ', as far as the forecast map reaches.' : `. An hour later it turns ${RISK_LEVELS[good.next].label}.`}
+              </>
+            ) : (
+              `Don't wait: an hour later ${good.route.label} looks ${good.next === null ? '' : RISK_LEVELS[good.next].label}.`
+            )}
+          </Fact>
+        )}
+      </ul>
     </section>
   )
 }
@@ -39,71 +65,104 @@ export function RecommendationSign({ plan }: { plan: Plan }) {
   const { do_not_travel } = plan.recommendation
   const best = plan.routes[0]
   const risky = best.worst_risk === 'high' || best.worst_risk === 'severe'
-  const sign = SIGNS[do_not_travel ? 'stop' : risky ? 'caution' : 'go']
+  const tone = do_not_travel ? 'stop' : risky ? 'caution' : 'go'
   const title = do_not_travel ? 'Do not travel at this time' : `Take ${best.label}${risky ? ', with caution' : ''}`
 
   return (
-    <div className={`road-sign ${sign}`}>
-      <div>
-        <div className="flex items-center gap-3.5">
+    <div className={ANSWER[tone]}>
+      <div className="p-4.5 short:p-4">
+        <div className="flex items-center gap-3">
           {do_not_travel ? (
             <Icon name="warning" className="h-11 w-11" />
           ) : (
-            // White like the route shields on real signs. The route's own colour would fight with the green.
-            <span
-              aria-hidden="true"
-              className={`grid h-12 w-12 shrink-0 place-items-center rounded-lg pt-1 text-3xl font-extrabold ${risky ? 'text-on-warn' : 'text-sign-go'}`}
-              style={{ background: '#fff' }}
-            >
+            <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ink text-2xl font-bold text-white">
               {best.id}
             </span>
           )}
-          <h2 className="text-[1.7rem] leading-[1.1] font-extrabold tracking-tight text-balance">{title}</h2>
+          <h2 className="min-w-0 text-[1.75rem] leading-[1.1] font-bold tracking-[-0.04em] text-balance">{title}</h2>
         </div>
-        {do_not_travel ? (
-          <p className="mt-3 text-base font-semibold">{best.label} is the least bad option, not a safe one.</p>
-        ) : (
-          <dl className="mt-3.5 flex flex-wrap items-end gap-x-8 gap-y-2">
-            <div>
-              <dt className="skeleton-skip flex items-center gap-1.5 text-sm">
-                <Icon name="clock" className="-mt-0.5 h-4 w-4" /> Drive
-              </dt>
-              <dd className="text-2xl leading-tight font-bold">{best.duration_label}</dd>
+        {do_not_travel && <p className="mt-3 text-sm font-semibold">{best.label} is the least bad option, not a safe one.</p>}
+        <p
+          className={`text-sm leading-snug font-medium ${do_not_travel ? 'mt-1' : 'mt-3'} ${best.worst_risk === 'low' ? 'text-calm' : ''}`}
+        >
+          {riskVerdict(best)}
+        </p>
+        {!do_not_travel && (
+          <>
+            <dl className="mt-4 flex justify-between gap-4">
+              <End name="Leave" iso={plan.departure_utc} stop={plan.origin} />
+              <End name="Arrive" iso={best.arrival_utc} stop={plan.destination} right />
+            </dl>
+            <div className="relative my-2.5 h-[30px] short:my-1.5" aria-hidden="true">
+              <div className="answer-road absolute inset-x-0 top-1/2 -mt-[3px] flex h-1.5 overflow-hidden rounded-full">
+                {best.checkpoints.map((c, i) => (
+                  <span
+                    key={i}
+                    style={{
+                      flexGrow: c.to_mile - c.from_mile,
+                      background: c.risk === 'low' ? 'var(--color-road)' : RISK_BY_KEY[c.risk].color,
+                    }}
+                  />
+                ))}
+              </div>
+              <span className="answer-truck">
+                <Icon name="van" className="h-4 w-4" />
+              </span>
             </div>
-            <div>
-              <dt className="skeleton-skip flex items-center gap-1.5 text-sm">
-                <Icon name="flag" className="-mt-0.5 h-4 w-4" /> Arrive
-              </dt>
-              <dd className="text-2xl leading-tight font-bold">{formatTime(best.arrival_utc, plan.destination.timezone)}</dd>
-            </div>
-          </dl>
+            <p className="flex justify-between text-sm leading-tight font-semibold tabular-nums">
+              <span>{best.duration_label} drive</span>
+              <span>{formatMiles(best.distance_miles)}</span>
+            </p>
+          </>
         )}
-        <p className="mt-2.5 text-base leading-snug font-medium">{riskVerdict(best)}</p>
       </div>
+      <TakeAlong />
+    </div>
+  )
+}
+
+/** When and where the trip starts or ends, on the clock of that place. */
+function End({ name, iso, stop, right }: { name: string; iso: string; stop: Stop; right?: boolean }) {
+  const [day, time] = formatTime(iso, stop.timezone).split(', ') // "Sun", "3:30 PM MST"
+  const [clock, half, zone] = time.split(' ')
+  return (
+    <div className={`min-w-0 ${right ? 'text-right' : ''}`}>
+      <dt className="sr-only">{name}</dt>
+      <dd>
+        <span className="block text-[1.65rem] leading-none font-bold tracking-[-0.035em] whitespace-nowrap tabular-nums">
+          {clock}
+          <span className="text-sm font-semibold tracking-normal">
+            {' '}
+            {half} {zone}
+          </span>
+        </span>
+        <span className="mt-1.5 block text-[13px] leading-tight opacity-70">
+          {day}, {stop.label}
+        </span>
+      </dd>
     </div>
   )
 }
 
 export function RoutesHeading() {
   return (
-    <h2 className="flex items-baseline justify-between gap-3 text-lg leading-tight font-bold">
-      Routes <span className="text-sm font-medium text-slate-600">Lowest risk first</span>
+    <h2 className="flex items-baseline justify-between gap-3 text-lg leading-tight font-semibold">
+      Routes <span className="text-[13px] font-normal tracking-normal text-slate-600">Lowest risk first</span>
     </h2>
   )
 }
 
 export function RankingRules({ routes }: { routes: Route[] }) {
   return (
-    <details className="text-sm text-slate-700">
-      <summary className="cursor-pointer py-0.5 font-medium underline-offset-2 hover:underline pointer-coarse:py-3">
-        How routes are ranked
-      </summary>
-      <RankingTable routes={routes} />
-      <p className="mt-2">
-        Fewest No Travel miles first, then fewest Severe miles, fewest High miles and lowest average risk. The fastest route only wins when
-        all of these are exactly equal.
-      </p>
-      <p className="mt-1">For the average, every mile counts: Low is 0, Moderate 1, High 2, Severe 3 and No Travel 4.</p>
+    <details className="fold rounded-2xl bg-slate-100 text-[13px]">
+      <summary className="px-4 py-3 text-sm font-semibold">How routes are ranked</summary>
+      <div className="px-4 pb-4">
+        <RankingTable routes={routes} />
+        <p className="mt-3 text-xs leading-snug text-slate-600">
+          Compared from top to bottom. The fastest route only wins when everything above is exactly equal. For the average, every mile
+          counts: Low is 0, Moderate 1, High 2, Severe 3 and No Travel 4.
+        </p>
+      </div>
     </details>
   )
 }

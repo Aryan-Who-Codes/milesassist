@@ -3,7 +3,7 @@ import { requiredBreaks } from '../lib/breaks'
 import { formatClock, formatMiles, formatPounds, formatTime, formatTyped, zoneName } from '../lib/format'
 import { riskVerdict } from '../lib/notes'
 import { RISK_BY_KEY } from '../lib/risk'
-import { alertText, useRoadAlerts } from './RoadAlerts'
+import { alertText, useRoadAlerts } from './BeforeYouGo'
 
 const CELL = 'border-b border-[#bbb] py-1 pr-3 text-left'
 
@@ -14,7 +14,7 @@ export function TripSheet({ plan, route, trip }: { plan: Plan; route: Route; tri
   const breaks = requiredBreaks(route)
   return (
     <article className="trip-sheet" aria-hidden="true">
-      <h1 className="text-2xl font-extrabold">
+      <h1 className="text-2xl font-bold">
         {origin.label} to {destination.label}
       </h1>
       <p className="mt-1">

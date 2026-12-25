@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" xmlns:c2pa="http://c2pa.org/manifest">
   <!-- three gusts of wind that are also three routes: the best one is bright and reaches the stop -->
-  <rect width="64" height="64" rx="15" fill="#00674f" />
+  <rect width="64" height="64" rx="15" fill="#111113" />
   <g transform="translate(32 32) scale(.75) translate(-32.2 -33)" fill="none" stroke-linecap="round" stroke-width="5.8">
-    <path stroke="#74bfaa" d="M11 21h21.5a7 7 0 1 0-6.6-9.3" />
-    <path stroke="#74bfaa" d="M11 44h18.5a6.6 6.6 0 1 1-6.2 8.9" />
+    <path stroke="#8d8d96" d="M11 21h21.5a7 7 0 1 0-6.6-9.3" />
+    <path stroke="#8d8d96" d="M11 44h18.5a6.6 6.6 0 1 1-6.2 8.9" />
     <path stroke="#fff" d="M11 32.5h29" />
     <circle cx="47" cy="32.5" r="6.3" stroke="#fff" />
   </g>

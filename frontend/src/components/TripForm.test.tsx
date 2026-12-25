@@ -28,9 +28,8 @@ function renderForm(serverError: ApiError | null = null) {
 }
 
 const field = (name: RegExp) => screen.getByLabelText<HTMLInputElement>(name, { selector: 'input' })
-const submit = () => screen.getByRole('button', { name: 'Plan route' })
-const next = () => screen.getByRole('button', { name: 'Next' })
-const openStep = (name: RegExp) => screen.getByRole('button', { name })
+const submit = () => screen.getByRole('button', { name: 'See routes' })
+const openTruck = () => screen.getByRole('button', { name: /^Truck/ })
 const departure = () => screen.getByRole('button', { name: /^Departure, / })
 
 beforeEach(() => {
@@ -51,7 +50,7 @@ describe('trip form', () => {
     await user.click(await screen.findByRole('option', { name: 'Chicago, IL' }))
     await user.type(field(/^Destination$/), 'Dallas')
     await user.click(await screen.findByRole('option', { name: 'Dallas, TX' }))
-    await user.click(next())
+    await user.click(openTruck())
     expect(field(/^Load weight/).value).toBe('42,000') // typical values, ready to change
     expect(field(/^Empty truck weight/).value).toBe('32,000')
     await user.click(screen.getByRole('button', { name: 'Light 25,000' }))
@@ -69,21 +68,20 @@ describe('trip form', () => {
     })
   })
 
-  it('shows what is missing, one step at a time, and goes to the first problem', async () => {
+  it('shows what is missing and goes to the first problem', async () => {
     const { user } = renderForm()
     const alerts = () => screen.queryAllByRole('alert').map((alert) => alert.textContent)
-    await user.click(next())
-    expect(alerts()).toEqual(['Pick the origin from the suggestions.', 'Pick the destination from the suggestions.'])
-    expect(document.activeElement).toBe(field(/^Origin$/))
-
-    await user.click(openStep(/^2. Truck/))
+    await user.click(openTruck())
     await user.clear(field(/^Load weight/))
     expect(alerts()).toEqual([]) // not sent yet, so no complaint
+    await user.click(openTruck())
     await user.click(submit())
-    expect(alerts()).toHaveLength(2) // back to the step with the first problem
+    expect(alerts()).toEqual([
+      'Pick the origin from the suggestions.',
+      'Pick the destination from the suggestions.',
+      'Enter the load weight, or 0 without cargo.', // the truck opens again to show it
+    ])
     expect(document.activeElement).toBe(field(/^Origin$/))
-    await user.click(openStep(/^2. Truck/))
-    expect(alerts()).toEqual(['Enter the load weight, or 0 without cargo.'])
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
@@ -188,7 +186,7 @@ describe('trip form', () => {
     const { user } = renderForm()
     await user.click(screen.getByRole('button', { name: 'Use an example trip' }))
     expect(screen.queryByText(/may need a permit/)).toBeNull() // 74,000 lb
-    await user.click(openStep(/^2. Truck/))
+    await user.click(openTruck())
     await user.clear(field(/^Load weight/))
     await user.type(field(/^Load weight/), '90,000')
     expect(screen.getByText(/together weigh 122,000 lb.*may need a permit/)).toBeTruthy()
@@ -199,7 +197,7 @@ describe('trip form', () => {
   it('does not take 42.000 for 42 pounds', async () => {
     const { user } = renderForm()
     await user.click(screen.getByRole('button', { name: 'Use an example trip' }))
-    await user.click(openStep(/^2. Truck/))
+    await user.click(openTruck())
     await user.clear(field(/^Load weight/))
     await user.type(field(/^Load weight/), '42.000')
     await user.click(submit())
@@ -210,7 +208,7 @@ describe('trip form', () => {
   it('remembers the truck for the next visit, but not the load', async () => {
     const { user } = renderForm()
     await user.click(screen.getByRole('button', { name: 'Use an example trip' }))
-    await user.click(openStep(/^2. Truck/))
+    await user.click(openTruck())
     await user.click(screen.getByRole('button', { name: 'No cargo 0' }))
     await user.click(screen.getByRole('button', { name: 'Tractor only 18,000' }))
     await user.click(submit())

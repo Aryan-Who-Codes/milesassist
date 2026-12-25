@@ -4,7 +4,6 @@ import { clockAt, departurePresets } from '../lib/clock'
 import { formatTimeOnly, zoneName } from '../lib/format'
 import { Chips } from './Chips'
 import { DateTimePicker } from './DateTimePicker'
-import { Field } from './Field'
 
 interface Props {
   value: string // clock time at the origin
@@ -19,18 +18,26 @@ export function DepartureField({ value, onChange, origin, timeZone, now, error }
   const id = useId()
   const nowThere = clockAt(now, timeZone)
   return (
-    <Field
-      id={id}
-      label="Departure"
-      help={`${zoneName(timeZone)}. ${
-        origin ? `It's ${formatTimeOnly(nowThere)} there now.` : "This follows the origin's time zone once you pick it."
-      }`}
-      error={error}
-    >
-      <div className="space-y-2.5">
-        <DateTimePicker id={id} label="Departure" value={value} onChange={onChange} nowThere={nowThere} invalid={Boolean(error)} />
-        <Chips label="Departure suggestions" options={departurePresets(now, timeZone)} selected={value} onPick={onChange} />
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink">
+        Departure
+      </label>
+      <DateTimePicker id={id} label="Departure" value={value} onChange={onChange} nowThere={nowThere} invalid={Boolean(error)} />
+      <div className="mt-2">
+        <Chips
+          label="Departure suggestions"
+          options={departurePresets(now, timeZone).map(({ label, value }) => ({ label, value }))}
+          selected={value}
+          onPick={onChange}
+        />
       </div>
-    </Field>
+      <p
+        id={`${id}-help`}
+        role={error ? 'alert' : undefined}
+        className={`mt-2 text-[13px] leading-snug ${error ? 'font-medium text-red-700' : 'text-slate-600'}`}
+      >
+        {error ?? `${zoneName(timeZone)}. ${origin ? `It's ${formatTimeOnly(nowThere)} there now.` : 'It will follow your pickup city.'}`}
+      </p>
+    </div>
   )
 }

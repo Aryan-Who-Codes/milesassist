@@ -27,7 +27,7 @@ export function LocateButton({ onFound }: { onFound: (place: Place) => void }) {
       type="button"
       onClick={locate}
       disabled={state === 'locating'}
-      className="flex min-h-8 items-center gap-1.5 text-sm font-medium text-blue-800 underline-offset-2 hover:underline pointer-coarse:min-h-11"
+      className="flex min-h-8 items-center gap-1.5 text-[13px] font-medium text-blue-800 pointer-coarse:min-h-11"
     >
       <Icon name="locate" />
       <span aria-live="polite">{LABELS[state]}</span>

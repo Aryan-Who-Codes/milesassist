@@ -26,6 +26,7 @@ export function makeRoute(id: string, changes: Partial<Route> = {}): Route {
     id,
     label: `Route ${id}`,
     extra: false,
+    abroad: [],
     distance_miles: 100,
     duration_seconds: 7200,
     duration_label: '2 h 0 min',

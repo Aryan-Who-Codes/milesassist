@@ -41,6 +41,7 @@ export interface Route {
   id: string // "A"
   label: string // "Route A"
   extra: boolean // TomTom didn't suggest it, we searched for it
+  abroad: string[] // "Canada" when the road leaves the US on the way
   distance_miles: number
   duration_seconds: number
   duration_label: string

@@ -36,12 +36,12 @@ export function RankingTable({ routes }: Pick<Plan, 'routes'>) {
   ]
   const decided = rows.findIndex(({ value }) => Math.abs(value(first) - value(second)) > 1e-9)
   return (
-    <table className="mt-2 w-full border-collapse text-left tabular-nums">
+    <table className="w-full border-collapse text-left tabular-nums">
       <thead>
         <tr>
           <th className="sr-only">Step</th>
           {routes.map((route) => (
-            <th key={route.id} scope="col" className="py-1 pr-2 font-bold text-ink">
+            <th key={route.id} scope="col" className="pb-1.5 text-right font-semibold text-ink">
               {route.label}
             </th>
           ))}
@@ -49,20 +49,17 @@ export function RankingTable({ routes }: Pick<Plan, 'routes'>) {
       </thead>
       <tbody>
         {rows.map(({ name, text }, i) => (
-          <tr
-            key={name}
-            className={`border-t border-slate-200 ${i === decided ? 'bg-go-soft font-bold text-ink' : i > decided && decided >= 0 ? 'text-slate-600' : ''}`}
-          >
-            <th scope="row" className="py-1.5 pr-2 pl-1.5 font-[inherit]">
+          <tr key={name} className={`border-t border-slate-200 ${i === decided ? 'font-semibold text-ink' : 'text-slate-600'}`}>
+            <th scope="row" className={`py-2 pr-2 ${i === decided ? 'font-semibold' : 'font-normal'}`}>
               {name}
               {i === decided && (
-                <span className="block text-xs font-medium">
+                <span className="block text-xs font-normal text-slate-600">
                   put {first.id} before {second.id}
                 </span>
               )}
             </th>
             {routes.map((route) => (
-              <td key={route.id} className="py-1.5 pr-2">
+              <td key={route.id} className="py-2 pl-2 text-right whitespace-nowrap">
                 {text(route)}
               </td>
             ))}
