@@ -39,7 +39,7 @@ And because trucks also drive at night:
 | A recommendation with a reason | The green sign and the "Why" below it | `recommendation.py` |
 | A heatmap with a 0 to 48 hour slider | The squares and the bars under the map | `corridor.py`, `MapController.ts` |
 
-It is a Django REST API and a React + TypeScript page with a MapLibre map. Routes and place search come from TomTom, weather from Open-Meteo, the map from OpenFreeMap, and the satellite photos from the USGS. There is no login and no database, because nothing has to be stored.
+It is a Django REST API and a React + TypeScript page with a MapLibre map. Routes and place search come from TomTom, weather from Open-Meteo, official warnings from the US National Weather Service, the map from OpenFreeMap, and the satellite photos from the USGS. There is no login and no database, because nothing has to be stored.
 
 ## How a plan is made
 
@@ -53,7 +53,7 @@ flowchart LR
 
 `backend/trips/services` has one file per step, and `planner.py` calls them in this order:
 
-1. **Routes** (`routing.py`). TomTom suggests truck routes for the chosen departure time. If there are fewer than three, the server searches for more: past a point on each side of the first route, and for the shortest road. Those get the badge "Extra option". A route that is 90% the same road as another one is left out. If there really are only one or two ways to go, the app says so.
+1. **Routes** (`routing.py`). TomTom suggests truck routes for the chosen departure time. If there are fewer than three, the server searches for more: past a point on each side of the first route, and for the shortest road. Those get the badge "Extra option". A route that is 90% the same road as another one is left out, and so is an extra one that drives into a dead end and back for more than 5 km. If there really are only one or two ways to go, the app says so.
 2. **Checkpoints** (`sampling.py`). One every 10, 25 or 50 miles, plus the start and the end. The arrival times come from TomTom's travel times along the road, not from an average speed.
 3. **Weather** (`weather.py`, `forecast.py`). Each checkpoint gets the forecast for the time the truck is there. Wind is read between the two full hours around it. Rain and snow are the total of the hour it falls in.
 4. **Risk** (`risk.py`, `summary.py`). The worst of wind, rain and snow counts, after the two load rules.
@@ -99,6 +99,7 @@ Three outside services have to answer for one plan, so I spent time on what happ
 | There are only one or two ways to go | The app says so and doesn't invent a third. |
 | Every route has No Travel weather | A red sign: "Do not travel at this time". The best route is called the least bad one, not a safe one. |
 | The free server is asleep | A message says it is waking up, and the form can be filled in meanwhile. |
+| The Weather Service doesn't answer | The plan stays as it is, without official warnings. |
 | The connection is lost | The open plan stays, with a warning that it can get old. |
 | The browser can't draw the map | The answer, the cards and the table work without it. |
 
@@ -114,11 +115,19 @@ The heatmap is made of squares because MapLibre's own heatmap layer shows how cl
 
 ## A better time to leave
 
-When the recommended route has any risk, the app looks for a later start with less. The heatmap answer already holds the risk of every square for the next 48 hours, so the page follows each route through its squares, one possible departure hour at a time, and needs no extra request. The first hour with the lowest risk wins, and the faster route when two are equal. When the road is Low already, the app says until when it stays that way. Both are estimates from whole hours, so the tip only offers to plan that time, and the new plan gives the exact rating. The code is in `frontend/src/lib/betterDeparture.ts`.
+When the recommended route has any risk, the app looks for a later start with less. The heatmap answer already holds the risk of every square for the next 48 hours, so the page follows each route through its squares, one possible departure hour at a time, and needs no extra request. It compares miles the way the ranking does, worst level first: 5 Severe miles instead of 100 is worth a tip, even though the worst level is the same. The first hour with clearly less risk wins, and the faster route when two are equal.
+
+The squares are coarser than the checkpoints. So a later start has to beat both the ratings on screen and what the squares say about leaving now, by at least 10 miles. When the road is Low already, the app says until when it stays that way. Both are estimates, so the tip only offers to plan that time, and the new plan gives the exact rating. The code is in `frontend/src/lib/betterDeparture.ts`.
+
+## Official warnings and breaks
+
+After the plan is on screen, the page asks the US National Weather Service for the warnings at up to 12 places on the chosen route, and shows those that are in force when the truck is there. They don't change the rating, because the brief defines that, but they can say more than it does: on December 25 the road out of Buffalo was Low by the table and under a Lake Effect Snow Warning. If the service doesn't answer, the plan stays as it is. Finding no warning is not a promise, so the page doesn't say "no warnings".
+
+For more than 8 hours of driving the app adds the 30 minute break of the US rules to the arrival, and for more than 11 hours the 10-hour rests too. That is for one driver who starts rested. The ratings use the drive without stops.
 
 ## Run it on your computer
 
-You need Python 3.14, Node 24 and a free [TomTom key](https://developer.tomtom.com) that can use the Routing API and the Places API. The weather, the map and the satellite photos need no key.
+You need Python 3.14, Node 24 and a free [TomTom key](https://developer.tomtom.com) that can use the Routing API and the Places API. The weather, the warnings, the map and the satellite photos need no key.
 
 **1. The API**, in a first terminal.
 
@@ -166,12 +175,12 @@ npm test
 npm run lint
 ```
 
-The tests never call TomTom or Open-Meteo, so they need no key. GitHub runs all of them on every push. If Vitest on Windows says it "failed to find the runner", open the folder with a capital drive letter (`D:\`, not `d:\`).
+The tests never call an outside service, so they need no key. GitHub runs all of them on every push. If Vitest on Windows says it "failed to find the runner", open the folder with a capital drive letter (`D:\`, not `d:\`).
 
 ## Limits
 
 - **Not an offline app.** Without a connection the page says so and keeps the open plan, but it can't plan a new trip or be opened again.
-- **No breaks.** Arrival times are driving time only. For more than 11 hours of driving, the app says that the 10-hour break is missing.
+- **Breaks are not in the ratings.** The app says when you arrive with the breaks, but each checkpoint is rated for a drive without stops.
 - **US only.** With Canada switched on, TomTom put "Cheyenne Way, Ontario" above "Cheyenne, WY".
 - **Whole words in the search.** TomTom's geocoder does not complete words: "Chicago" works, "Chica" does not.
 - **About 13 days ahead.** The forecast covers 16 days and has to reach past the trip and the 48 hours of the heatmap.
@@ -221,7 +230,7 @@ Every field is checked twice: in the browser, so the driver sees the problem nex
 <details>
 <summary><b>Privacy</b>: what is sent where</summary>
 
-The TomTom key stays on the server. There are no accounts, no cookies and no tracking. The browser remembers the empty weight, the checkpoint distance and the map style, nothing else. A planned trip is also in the address of the page, after the `#`, so a reload, Back and Forward work and a link can be shared. Browsers don't send that part to any server. A trip that starts at "My location" is left out of the address. TomTom gets the search text and the two places, Open-Meteo gets points along the routes, and OpenFreeMap sees which part of the map is open, as does the USGS when the satellite photos are on. The server log has no visitor addresses and no search texts.
+The TomTom key stays on the server. There are no accounts, no cookies and no tracking. The browser remembers the empty weight, the checkpoint distance and the map style, nothing else. A planned trip is also in the address of the page, after the `#`, so a reload, Back and Forward work and a link can be shared. Browsers don't send that part to any server. A trip that starts at "My location" is left out of the address. TomTom gets the search text and the two places, Open-Meteo and the National Weather Service get points along the routes, and OpenFreeMap sees which part of the map is open, as does the USGS when the satellite photos are on. The server log has no visitor addresses and no search texts.
 
 </details>
 
@@ -240,7 +249,7 @@ The free API goes to sleep after 15 minutes without visitors and needs about a m
 
 ## What I would do next
 
-- Put rest breaks into the arrival times, because they change the weather a driver meets.
+- Rate the checkpoints after a rest for the hour the driver really gets there.
 - Keep the last plan on the device, so a driver can open it without a signal.
 - Use Open-Meteo's paid plan and a shared cache.
 - Use a search that completes words while typing.

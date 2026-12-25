@@ -1,4 +1,5 @@
 import type { Plan } from '../api/types'
+import { requiredBreaks } from '../lib/breaks'
 import { formatTime } from '../lib/format'
 import { riskVerdict } from '../lib/notes'
 import { Icon } from './Icon'
@@ -13,6 +14,7 @@ const SIGNS = {
 /** Answers "which way, and is it safe?" first. The reasoning comes after. */
 export function RecommendationBanner({ plan }: { plan: Plan }) {
   const { reason, trade_off, do_not_travel } = plan.recommendation
+  const breaks = requiredBreaks(plan.routes[0])
   return (
     <section aria-label="Recommendation" role={do_not_travel ? 'alert' : undefined}>
       <RecommendationSign plan={plan} />
@@ -21,6 +23,13 @@ export function RecommendationBanner({ plan }: { plan: Plan }) {
         {reason}
       </p>
       {trade_off && !do_not_travel && <p className="mt-1 text-[15px] leading-normal text-slate-700">{trade_off}</p>}
+      {/* a longer drive needs a night's rest too, and gets a warning (lib/notes.ts) */}
+      {breaks && !breaks.rests && !do_not_travel && (
+        <p className="mt-1 text-[15px] leading-normal text-slate-700">
+          With the 30 min break that US rules ask for after 8 hours of driving, you arrive{' '}
+          {formatTime(breaks.arrival, plan.destination.timezone)}.
+        </p>
+      )}
     </section>
   )
 }

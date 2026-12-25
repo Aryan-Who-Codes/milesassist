@@ -14,7 +14,7 @@ from django.conf import settings
 from django.core.cache import caches
 
 from .errors import ApiError, BadInputError, NoRouteError, NotConfiguredError, UpstreamError
-from .geometry import beside_the_middle, is_same_road
+from .geometry import beside_the_middle, doubled_back_m, is_same_road
 from .http import json_body, request
 
 log = logging.getLogger(__name__)
@@ -24,6 +24,7 @@ SERVICE = "routing service"
 WANTED_ROUTES = 3
 SIDE_SHARE = 0.15                 # how far beside the route, as a share of its length
 SIDE_MIN_M, SIDE_MAX_M = 2_000, 80_000
+MAX_DOUBLED_BACK_M = 5_000        # an extra route that goes into a dead end and out again is not a real choice
 LB_TO_KG = 0.45359237
 CACHE_SECONDS = 10 * 60           # so changing only the checkpoint interval doesn't call TomTom again
 # The slowest possible plan has to fit in the 180 s the browser waits: 2 tries of 30 s here,
@@ -110,6 +111,7 @@ def _extra_routes(origin, destination, first: RouteOption, depart_at, weight_kg)
 
     with ThreadPoolExecutor(len(searches)) as pool:
         found = [route for routes in pool.map(ask, searches) for route in routes]
+    found = [route for route in found if doubled_back_m(route.line) < MAX_DOUBLED_BACK_M]
     return sorted(found, key=lambda route: route.duration_s)
 
 

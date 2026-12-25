@@ -67,6 +67,27 @@ def is_same_road(a, b, within_m=1500, share=0.9) -> bool:
     return max(_share_near(a, b, within_m), _share_near(b, a, within_m)) >= share
 
 
+def doubled_back_m(line, step_m=500, within_m=300) -> float:
+    """How much of the line runs next to an earlier part of itself, the other way round: into a dead end and out again.
+    The two sides of a divided highway count as the same road. A crossing or a tight bend is only a step or two."""
+    samples = resample(line, step_m)
+    xy = samples[:, ::-1] * M_PER_DEGREE * [math.cos(math.radians(samples[:, 0].mean())), 1]
+    ahead = np.diff(xy, axis=0)
+    steps = np.column_stack([(xy[:-1] + xy[1:]) / 2, ahead / np.maximum(np.hypot(*ahead.T), 1)[:, None]]).tolist()
+    # Sorted into squares, so each step only looks at the few around it and not at a whole coast-to-coast road.
+    seen: dict = {}
+    back = 0
+    for x, y, east, north in steps:
+        col, row = math.floor(x / within_m), math.floor(y / within_m)
+        nearby = (s for i in (-1, 0, 1) for j in (-1, 0, 1) for s in seen.get((col + i, row + j), ()))
+        back += any(
+            (x - x2) ** 2 + (y - y2) ** 2 <= within_m**2 and east * east2 + north * north2 < -0.8
+            for x2, y2, east2, north2 in nearby
+        )
+        seen.setdefault((col, row), []).append((x, y, east, north))
+    return float(back * step_m)
+
+
 def beside_the_middle(line, offset_m):
     """Two points, one on each side of the middle of the line."""
     total = cumulative_m(line)[-1]

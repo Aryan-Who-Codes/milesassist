@@ -1,8 +1,8 @@
 import type { Plan, PlanRequest, Route } from '../api/types'
-import { formatMiles, formatPounds } from './format'
+import { requiredBreaks } from './breaks'
+import { formatMiles, formatPounds, formatTime } from './format'
 import { RISK_LEVELS } from './risk'
 
-const DRIVING_LIMIT_S = 11 * 3600 // US rule: at most 11 hours of driving, then 10 hours off
 const FAR_AHEAD_H = 72
 const STRONG_GUST_MPH = 45
 const MAX_GROSS_LB = 80_000 // US federal limit on Interstates for truck, trailer and cargo together
@@ -23,8 +23,13 @@ export function planNotes(plan: Plan, trip?: PlanRequest): string[] {
   if (overweight) notes.push(overweight)
   if (plan.routes_note) notes.push(plan.routes_note)
 
-  if (best.duration_seconds > DRIVING_LIMIT_S) {
-    notes.push('This is more than 11 hours of driving. The times leave out your 10-hour break, so the weather after it can be different.')
+  const breaks = requiredBreaks(best)
+  if (breaks?.rests) {
+    const rests = breaks.rests === 1 ? 'the 10-hour rest' : `the ${breaks.rests} rests of 10 hours`
+    notes.push(
+      `This is more than 11 hours of driving. With ${rests} and the 30 min breaks that US rules ask for, one driver arrives ` +
+        `${formatTime(breaks.arrival, plan.destination.timezone)}. The ratings leave out these stops, so the weather after them can be different.`,
+    )
   }
 
   const hoursAhead = (Date.parse(best.arrival_utc) - Date.parse(plan.generated_at)) / 3_600_000

@@ -1,6 +1,6 @@
-import type { Heatmap, Plan, Route } from '../api/types'
+import type { Heatmap, Plan, RiskKey, Route } from '../api/types'
 import { clockAt } from './clock'
-import { RISK_BY_KEY } from './risk'
+import { RISK_BY_KEY, RISK_LEVELS } from './risk'
 import { HeatmapTimeline, UNKNOWN } from './timeline'
 
 const HOUR_MS = 3_600_000
@@ -11,6 +11,8 @@ export interface BetterDeparture {
   departure: string // clock time at the origin, like in PlanRequest
   route: Route
   worst: number // risk level
+  miles: number // at that level
+  now: { worst: number; miles: number } // of the plan on screen
 }
 
 export interface GoodDeparture {
@@ -19,8 +21,25 @@ export interface GoodDeparture {
   next: number | null // the risk level after that, null when the forecast map ends first
 }
 
+type Miles = number[] // on the road at each risk level, from Low to No Travel
+
+const worstOf = (miles: Miles) =>
+  Math.max(
+    0,
+    miles.findLastIndex((m) => m > 0),
+  )
+
+/** Fewer miles at the worst level where the two really differ. A few miles are less than an estimate can tell. */
+function isBetter(a: Miles, b: Miles, enough: number): boolean {
+  for (let level = 4; level > 0; level--) {
+    const less = b[level] - a[level]
+    if (Math.abs(less) >= enough || (a[level] === 0) !== (b[level] === 0)) return less > 0
+  }
+  return false
+}
+
 /**
- * Tells the worst risk on a route for a later start. The heatmap already has every hour of the next two days for the squares
+ * Tells the risk on a route for a later start. The heatmap already has every hour of the next two days for the squares
  * the routes run through, so this needs no request. It is an estimate: planning again gives the exact rating.
  */
 function laterStarts(plan: Plan, heatmap: Heatmap) {
@@ -32,34 +51,46 @@ function laterStarts(plan: Plan, heatmap: Heatmap) {
     clock: (later: number) => clockAt(new Date(departure + later * HOUR_MS), plan.origin.timezone),
     canPlan: (later: number) => departure + later * HOUR_MS <= Date.parse(plan.generated_at) + MAX_AHEAD_MS,
     /** null when part of the road has no forecast that late */
-    worst(route: Route, later: number): number | null {
-      let worst = 0
+    miles(route: Route, later: number): Miles | null {
+      const miles = [0, 0, 0, 0, 0]
       for (const checkpoint of route.checkpoints) {
         const cell = cellAt.get(square(checkpoint.lat, checkpoint.lon))
         const hour = later + Math.round((Date.parse(checkpoint.eta_utc) - departure) / HOUR_MS)
         if (cell === undefined || hour > heatmap.hours) return null
         const there = timeline.get(cell, hour)
         if (there === UNKNOWN) return null
-        worst = Math.max(worst, there)
+        miles[there] += checkpoint.to_mile - checkpoint.from_mile
       }
-      return worst
+      return miles
     },
   }
 }
 
-/** The first later hour with less weather risk than now, if there is one. */
+/**
+ * The first later hour with clearly less weather risk than now, if there is one. The squares are coarser than the checkpoints, so
+ * a later start has to beat both the ratings on screen and what the squares say about leaving now.
+ */
 export function betterDeparture(plan: Plan): BetterDeparture | null {
   const { heatmap, routes } = plan
-  const now = RISK_BY_KEY[routes[0].worst_risk].level
-  if (!heatmap || now === 0) return null
+  const [recommended] = routes
+  if (!heatmap || recommended.worst_risk === 'low') return null
   const starts = laterStarts(plan, heatmap)
+  const rated = RISK_LEVELS.map(({ key }: { key: RiskKey }) => recommended.miles_by_risk[key])
+  const estimated = starts.miles(recommended, 0)
+  const enough = Math.min(10, recommended.distance_miles / 10)
+  let least = estimated && isBetter(estimated, rated, enough) ? estimated : rated
   // With the same risk the faster route wins, like in the ranking.
   const fastestFirst = [...routes].sort((a, b) => a.duration_seconds - b.duration_seconds)
+  const worstNow = RISK_BY_KEY[recommended.worst_risk].level
+  const now = { worst: worstNow, miles: rated[worstNow] }
   let best: BetterDeparture | null = null
   for (let later = 1; later <= heatmap.hours && starts.canPlan(later); later++) {
     for (const route of fastestFirst) {
-      const worst = starts.worst(route, later)
-      if (worst !== null && worst < (best?.worst ?? now)) best = { hoursLater: later, departure: starts.clock(later), route, worst }
+      const miles = starts.miles(route, later)
+      if (!miles || !isBetter(miles, least, enough)) continue
+      least = miles
+      const worst = worstOf(miles)
+      best = { hoursLater: later, departure: starts.clock(later), route, worst, miles: miles[worst], now }
     }
   }
   return best
@@ -71,11 +102,15 @@ export function goodDeparture(plan: Plan): GoodDeparture | null {
   const [route] = routes
   if (!heatmap || route.worst_risk !== 'low') return null
   const starts = laterStarts(plan, heatmap)
+  const worst = (later: number) => {
+    const miles = starts.miles(route, later)
+    return miles && worstOf(miles)
+  }
   let last = 0
-  let next = starts.worst(route, 1)
+  let next = worst(1)
   while (next === 0) {
     last++
-    next = starts.worst(route, last + 1)
+    next = worst(last + 1)
   }
   if (!last && next === null) return null // nothing is known about later
   return { route, until: last ? starts.clock(last) : null, next }

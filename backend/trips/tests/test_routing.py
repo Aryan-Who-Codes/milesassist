@@ -1,6 +1,8 @@
 import json
+from dataclasses import replace
 from urllib.parse import unquote
 
+import numpy as np
 import pytest
 import requests
 
@@ -69,6 +71,13 @@ def test_an_extra_route_on_the_same_road_is_dropped(web):
     result = fetch()
     assert [r.duration_s for r in result.routes] == [MAIN.duration_s, EAST.duration_s]
     assert result.note == "We could only find 2 different truck routes for this trip."
+
+
+def test_an_extra_route_into_a_dead_end_and_back_is_dropped(web):
+    out = route(60, 60, lon=-90.5)
+    dead_end = replace(out, line=np.concatenate([out.line, out.line[::-1]]))
+    only_one_suggestion(web, west=dead_end)
+    assert [r.duration_s for r in fetch().routes] == [MAIN.duration_s, SHORT.duration_s, EAST.duration_s]
 
 
 @pytest.mark.parametrize("failure", [{"body": requests.Timeout()}, {"status": 500}, {"status": 429}])

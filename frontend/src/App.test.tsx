@@ -13,6 +13,7 @@ import { makePlan } from './test/plan'
 const { map } = vi.hoisted(() => ({ map: { setHour: vi.fn(), focusCheckpoint: vi.fn(), broken: false } }))
 
 vi.mock('./api/client', async (original) => ({ ...(await original<object>()), planTrip: vi.fn(), pingServer: vi.fn() }))
+vi.mock('./api/alerts', () => ({ fetchRoadAlerts: vi.fn().mockResolvedValue([]) }))
 vi.mock('./components/TripMap', () => ({
   // jsdom has no WebGL, so the map itself is tested in a real browser
   default: ({ controllerRef }: { controllerRef: RefObject<unknown> }) => {

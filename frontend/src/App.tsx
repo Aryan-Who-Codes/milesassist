@@ -6,6 +6,7 @@ import { HeatmapPanel } from './components/HeatmapPanel'
 import { MapBoundary } from './components/MapBoundary'
 import { ErrorAlert, LoadingPlan, Note, OfflineBanner, ServerWakeBanner } from './components/Notices'
 import { RankingRules, RoutesHeading, RecommendationBanner } from './components/RecommendationBanner'
+import { RoadAlerts } from './components/RoadAlerts'
 import { RouteCard } from './components/RouteCard'
 import { RouteStrip } from './components/RouteStrip'
 import { HeatmapSkeleton, MapSkeleton, RoutesSkeleton, TipSkeleton } from './components/Skeletons'
@@ -107,6 +108,7 @@ export default function App() {
                 <BetterDepartureCard better={better} onPlan={() => submit({ ...values, departure: better.departure })} />
               )}
               {good && <GoodDepartureNote good={good} />}
+              {plan && route && <RoadAlerts plan={plan} route={route} />}
               {plan && planNotes(plan, trip).map((note) => <Note key={note}>{note}</Note>)}
             </div>
           </div>

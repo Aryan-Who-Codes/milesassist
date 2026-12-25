@@ -35,6 +35,9 @@ export function Footer() {
         <Credit what="Weather data">
           <Link href="https://open-meteo.com/">Open-Meteo.com</Link> (CC BY 4.0)
         </Credit>
+        <Credit what="Warnings">
+          <Link href="https://www.weather.gov/">US National Weather Service</Link>
+        </Credit>
         <Credit what="Routes and places">
           <Link href="https://www.tomtom.com/">TomTom</Link>
         </Credit>
@@ -44,8 +47,8 @@ export function Footer() {
           <Link href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</Link>
         </Credit>
         <Credit what="Your privacy">
-          Your trip goes to TomTom for routes and to Open-Meteo for weather. We don't keep a record of it. Your truck's weight is saved in
-          this browser only.
+          Your trip goes to TomTom for routes, and points on it to Open-Meteo and the National Weather Service for weather. We don't keep a
+          record of it. Your truck's weight is saved in this browser only.
         </Credit>
       </dl>
     </footer>

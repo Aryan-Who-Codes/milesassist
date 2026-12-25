@@ -1,11 +1,12 @@
 import type { BetterDeparture, GoodDeparture } from '../lib/betterDeparture'
-import { formatTyped } from '../lib/format'
+import { formatMiles, formatTyped } from '../lib/format'
 import { RISK_LEVELS } from '../lib/risk'
 import { Icon } from './Icon'
 
 /** A personal tip: for this truck and this trip, a later start would have calmer weather. */
 export function BetterDepartureCard({ better, onPlan }: { better: BetterDeparture; onPlan: () => void }) {
-  const { hoursLater, departure, route, worst } = better
+  const { hoursLater, departure, route, worst, miles, now } = better
+  const level = RISK_LEVELS[worst].label
   return (
     <section aria-label="A better time to leave" className="rounded-2xl border-2 border-go p-3.5">
       <h2 className="flex items-center gap-2 text-[17px] leading-tight font-bold">
@@ -13,7 +14,12 @@ export function BetterDepartureCard({ better, onPlan }: { better: BetterDepartur
       </h2>
       <p className="mt-1.5 text-[15px] leading-snug text-slate-700">
         Leave <strong className="text-ink">{formatTyped(departure)}</strong>, {hoursLater} h later, and{' '}
-        {worst === 0 ? `${route.label} looks Low the whole way` : `the worst on ${route.label} looks ${RISK_LEVELS[worst].label}`}.
+        {worst === 0
+          ? `${route.label} looks Low the whole way`
+          : worst < now.worst
+            ? `the worst on ${route.label} looks ${level}`
+            : `${route.label} looks ${level} for about ${formatMiles(Math.max(1, miles))} instead of ${formatMiles(now.miles)}`}
+        .
       </p>
       <button
         type="button"

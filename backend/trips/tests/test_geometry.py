@@ -8,6 +8,7 @@ from trips.services.geometry import (
     beside_the_middle,
     cumulative_m,
     distance_m,
+    doubled_back_m,
     is_same_road,
     points_along,
     resample,
@@ -91,3 +92,29 @@ def test_beside_the_middle():
     assert distance_m(one, middle) == pytest.approx(24_000, rel=0.01)
     assert distance_m(other, middle) == pytest.approx(24_000, rel=0.01)
     assert (one[1] - middle[1]) * (other[1] - middle[1]) < 0   # one on each side
+
+
+def test_a_dead_end_doubles_back():
+    main = road(100)
+    side = np.column_stack([np.full(20, main[50, 0]), np.linspace(-90, -89.8, 20)])      # about 10 miles east
+    into_and_out = np.concatenate([main[:51], side, moved_north(side[::-1], 60), main[50:]])
+    assert doubled_back_m(into_and_out) == pytest.approx(10.6 * 1609, rel=0.1)
+    assert doubled_back_m(main) == 0
+
+
+def test_a_crossing_or_a_tight_bend_does_not():
+    loop = np.array([[40, -90], [41, -90], [41, -89], [40.5, -89], [40.5, -91]])          # crosses itself
+    bend = np.array([[40, -90], [40.01, -90], [40.01, -89.998], [40, -89.998], [39.5, -89]])
+    assert doubled_back_m(loop) < 1000
+    assert doubled_back_m(bend) < 2500
+
+
+def test_a_coast_to_coast_road_is_checked_quickly():
+    lons = np.linspace(-122, -74, 40_000)
+    started = time.perf_counter()
+    assert doubled_back_m(np.column_stack([40 + np.sin(lons), lons])) == 0
+    assert time.perf_counter() - started < 2
+
+
+def moved_north(line, metres):
+    return line + [metres / M_PER_DEGREE, 0]

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type { PlanRequest } from '../api/types'
 import { formatPounds, formatTyped } from '../lib/format'
 import { Icon } from './Icon'
@@ -14,6 +15,7 @@ export function TripSummary({ trip, onEdit, onCancel }: { trip: PlanRequest; onE
           <span>{formatTyped(trip.departure)}</span>
           <span>{formatPounds(trip.load_lb)}</span>
           <span>every {trip.interval_miles} mi</span>
+          {!onCancel && location.hash && <CopyLink />}
         </p>
       </div>
       <button
@@ -25,5 +27,25 @@ export function TripSummary({ trip, onEdit, onCancel }: { trip: PlanRequest; onE
         {onCancel ? 'Cancel' : 'Edit'}
       </button>
     </section>
+  )
+}
+
+/** The address holds the whole trip (lib/tripLink.ts), so this is all that sharing needs. */
+function CopyLink() {
+  const [answer, setAnswer] = useState('')
+  useEffect(() => {
+    if (!answer) return
+    const timer = setTimeout(() => setAnswer(''), 3000)
+    return () => clearTimeout(timer)
+  }, [answer])
+  const copy = () =>
+    navigator.clipboard.writeText(location.href).then(
+      () => setAnswer('Link copied'),
+      () => setAnswer('Copy it from the address bar'),
+    )
+  return (
+    <button type="button" onClick={copy} className="font-medium text-blue-800 underline-offset-2 hover:underline pointer-coarse:min-h-11">
+      <span aria-live="polite">{answer || 'Copy link'}</span>
+    </button>
   )
 }

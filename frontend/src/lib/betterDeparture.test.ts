@@ -6,10 +6,17 @@ import { betterDeparture, goodDeparture } from './betterDeparture'
 function stormyPlan(risks: string, changes = {}) {
   const checkpoints = [
     makeCheckpoint({ lat: 40.05, lon: -89.95 }),
-    makeCheckpoint({ lat: 41.05, lon: -89.95, eta_utc: '2027-01-10T16:00:00Z' }),
+    makeCheckpoint({ lat: 41.05, lon: -89.95, eta_utc: '2027-01-10T16:00:00Z', from_mile: 50, to_mile: 100 }),
   ]
   return makePlan({
-    routes: [makeRoute('A', { worst_risk: 'severe', checkpoints, ...changes })],
+    routes: [
+      makeRoute('A', {
+        worst_risk: 'severe',
+        miles_by_risk: { low: 50, moderate: 0, high: 0, severe: 50, no_travel: 0 },
+        checkpoints,
+        ...changes,
+      }),
+    ],
     heatmap: {
       cell_degrees: 0.1,
       hours: 48,
@@ -49,4 +56,31 @@ it('says how long a calm road stays calm', () => {
   expect(calm('0'.repeat(49))).toMatchObject({ until: '2027-01-12T06:00', next: null }) // 46 hours later is the end of the map
   expect(calm('000-')).toBeNull()
   expect(goodDeparture(stormyPlan('0000'))).toBeNull() // not calm now
+})
+
+/** 100 miles in five checkpoints of 20 miles, all in one hour's reach. `now` and `later` have the level of each. */
+function manyMiles(now: string, later: string) {
+  const checkpoints = [...now].map((_, i) => makeCheckpoint({ lat: 40.05 + i, lon: -89.95, from_mile: i * 20, to_mile: i * 20 + 20 }))
+  const cells = [...now].map((level, i) => ({ lat: 40.05 + i, lon: -89.95, risk: level + later[i].repeat(48), cause: '-'.repeat(49) }))
+  const at = (level: string) => [...now].filter((l) => l === level).length * 20
+  const miles_by_risk = { low: at('0'), moderate: at('1'), high: at('2'), severe: at('3'), no_travel: at('4') }
+  return makePlan({
+    routes: [makeRoute('A', { worst_risk: 'severe', miles_by_risk, checkpoints })],
+    heatmap: { cell_degrees: 0.1, hours: 48, cells },
+  })
+}
+
+it('also finds a start with far fewer miles at the same worst level', () => {
+  expect(betterDeparture(manyMiles('33333', '30000'))).toMatchObject({ hoursLater: 1, worst: 3, miles: 20, now: { worst: 3, miles: 100 } })
+})
+
+it('counts the levels below when the worst one stays the same', () => {
+  expect(betterDeparture(manyMiles('32222', '30000'))).toMatchObject({ worst: 3, miles: 20 })
+  expect(betterDeparture(manyMiles('32000', '32222'))).toBeNull()
+})
+
+it('needs less risk than the ratings on screen, not only than the squares', () => {
+  const plan = manyMiles('33333', '33300')
+  plan.routes[0].miles_by_risk = { low: 40, moderate: 0, high: 0, severe: 60, no_travel: 0 }
+  expect(betterDeparture(plan)).toBeNull()
 })
