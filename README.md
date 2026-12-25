@@ -1,36 +1,40 @@
 # MilesAssist
 
-**Dodge the storm, not the deadline.** It picks a truck route by the weather you will meet on the way, not the weather outside right now.
+![MilesAssist. Dodge the storm, not the deadline. A truck on a 3D map, with a red block of severe weather behind it](docs/hero.jpg)
+
+It picks a truck route by the weather you will meet on the way, not the weather outside right now.
 
 **[Open the live app](https://milesassist.onrender.com)** and press "Use an example trip". The free server sleeps when nobody uses it, so the first plan can take a minute.
 
 [![CI](https://github.com/Aryan-Who-Codes/milesassist/actions/workflows/ci.yml/badge.svg)](https://github.com/Aryan-Who-Codes/milesassist/actions/workflows/ci.yml)
 
-![The truck drives Route B from Denver to Salt Lake City, hour by hour, while the squares near Cheyenne turn yellow and red](docs/storm.gif)
+A normal weather app shows a city at a time. A truck is in a different place every hour, so each point on the road needs the forecast for the hour the truck gets there.
 
-This is a real plan for Sunday, December 27. The fastest way goes past Cheyenne, where the forecast gets as bad as No Travel close to the road. Route B stays Low from start to end and takes 21 minutes longer, so the app says: take Route B.
+![Three routes as coloured bars. Route A has two Severe parts, at mile 125 and mile 175. Routes B and C are Low all the way](docs/roads.jpg)
 
-A normal weather app can't tell you that. It shows a city at a time. A truck is in a different place every hour, so each point on the road needs the forecast for the hour the truck gets there.
+This is a real plan for Sunday, December 27, leaving Denver at 10 AM for Salt Lake City. Route A is the fastest and drives through 50 miles of Severe wind. Route B stays Low from start to end and takes 21 minutes longer, so the app says: take Route B.
 
 ## What you do and what you get
 
-![Typing Denver and Salt Lake City, choosing the departure, and getting the plan](docs/plan.gif)
+You give it a start, an end, a departure time and the load. You get up to three truck routes with a rating for every mile, one recommendation and the reason for it. The slider under the map shows the next 48 hours, with the truck where it will be by then:
 
-You give it a start, an end, a departure time and the load. You get up to three truck routes with a rating for every mile, one recommendation and the reason for it. Every rating can be opened, down to the number behind it:
+![The truck drives Route B hour by hour, while the squares near Cheyenne turn yellow, red and purple](docs/storm.gif)
 
-![The checkpoints of Route A that are Moderate or worse. Mile 250 is open and says: wind 26.5 mph is Moderate](docs/checkpoint.jpg)
+Every rating can be opened, down to the number behind it and the rule that decided:
 
-"Ride along" puts the camera behind the truck. Here it takes Route A, the one the app advises against, so you can see what waits around Laramie and Rawlins. The higher the block, the worse the weather at that hour:
+![Mile 125 of Route A is open. Wind of 42.1 mph is High, raised to Severe because the load is over 40,000 lb](docs/checkpoint.jpg)
 
-![The camera follows the truck on Route A past yellow blocks of bad weather](docs/ride.gif)
+"Ride along" puts the camera behind the truck. Here it takes Route A, the one the app advises against. The higher the block, the worse the weather at that hour:
 
-On a phone everything is one column, in the order you need it: the answer, the map with its slider, then the routes to compare. Next to the hour a large screen also says if the truck is in daylight, twilight or the dark. In the checkpoint table the wind, rain and snow move into the opened row, so nothing has to be scrolled sideways.
+![The camera follows the truck on Route A into a red block at noon and out of it again](docs/ride.gif)
+
+On a phone everything is one column, in the order you need it: the answer, the map with its slider, then the routes to compare. In the checkpoint table the wind, rain and snow move into the opened row, so nothing has to be scrolled sideways.
 
 ![Three phone screens: the recommendation, the map with the slider, and the route cards](docs/phone.jpg)
 
 And because trucks also drive at night:
 
-![The same plan in dark colours](docs/dark.jpg)
+![One map, half in light and half in dark colours](docs/dark.jpg)
 
 ## The brief, and where to find it
 
