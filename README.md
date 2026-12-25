@@ -20,6 +20,10 @@ You give it a start, an end, a departure time and the load. You get up to three 
 
 ![The checkpoints of Route A that are Moderate or worse. Mile 125 is open and says: wind 34.9 mph is Moderate](docs/checkpoint.jpg)
 
+On a phone everything is one column, in the order you need it: the answer, the map with its slider, then the routes to compare. In the checkpoint table the wind, rain and snow move into the opened row, so nothing has to be scrolled sideways.
+
+![Three phone screens: the recommendation, the map with the slider, and the route cards](docs/phone.jpg)
+
 And because trucks also drive at night:
 
 ![The same plan in dark colours](docs/dark.jpg)
