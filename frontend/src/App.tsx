@@ -125,7 +125,7 @@ export default function App() {
                       <RouteCard key={r.id} plan={plan} route={r} selected={r === route} onSelect={() => selectRoute(r.id)} />
                     ))}
                   </section>
-                  <RankingRules />
+                  <RankingRules routes={plan.routes} />
                 </div>
                 <div className="space-y-4 border-t border-slate-200 pt-5">
                   <RouteStrip plan={plan} route={route} selected={checkpoint} onSelect={(index) => selectCheckpoint(route.id, index)} />

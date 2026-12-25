@@ -137,6 +137,13 @@ describe('planning a trip', () => {
     expect(screen.getByRole('button', { name: 'Play the forecast' })).toBeTruthy()
   })
 
+  it('shows which step of the ranking decided', async () => {
+    vi.mocked(planTrip).mockResolvedValue(makePlan())
+    await planExampleTrip()
+    const step = await screen.findByText('put B before A')
+    expect(step.closest('tr')?.textContent).toBe('Severe milesput B before A050')
+  })
+
   it('rides along with the truck, and the map can end it', async () => {
     vi.mocked(planTrip).mockResolvedValue(makePlan())
     const user = await planExampleTrip()
@@ -162,7 +169,7 @@ describe('planning a trip', () => {
     await user.click(screen.getByRole('button', { name: 'Mile 100 details' }))
     expect(screen.queryByText('Why Severe:')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Hide the checkpoints' }))
-    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mile 100 details' })).toBeNull()
   })
 
   it('draws the wind along the selected route', async () => {

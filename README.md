@@ -24,7 +24,7 @@ You give it a start, an end, a departure time and the load. You get up to three 
 
 ![The camera follows the truck on Route A past red and yellow blocks of bad weather](docs/ride.gif)
 
-On a phone everything is one column, in the order you need it: the answer, the map with its slider, then the routes to compare. In the checkpoint table the wind, rain and snow move into the opened row, so nothing has to be scrolled sideways.
+On a phone everything is one column, in the order you need it: the answer, the map with its slider, then the routes to compare. Next to the hour the page says if the truck is in daylight, twilight or the dark (large screens only). In the checkpoint table the wind, rain and snow move into the opened row, so nothing has to be scrolled sideways.
 
 ![Three phone screens: the recommendation, the map with the slider, and the route cards](docs/phone.jpg)
 
@@ -43,7 +43,7 @@ And because trucks also drive at night:
 | A recommendation with a reason | The green sign and the "Why" below it | `recommendation.py` |
 | A heatmap with a 0 to 48 hour slider | The squares and the bars under the map | `corridor.py`, `MapController.ts` |
 
-It is a Django REST API and a React + TypeScript page with a MapLibre map. Routes and place search come from TomTom, weather from Open-Meteo, official warnings from the US National Weather Service, the map from OpenFreeMap, and the satellite photos from the USGS. There is no login and no database, because nothing has to be stored.
+It is a Django REST API and a React + TypeScript page with a MapLibre map. Routes and place search come from TomTom, a list of towns from GeoNames, weather from Open-Meteo, official warnings from the US National Weather Service, the map from OpenFreeMap, and the satellite photos from the USGS. There is no login and no database, because nothing has to be stored.
 
 ## How a plan is made
 
@@ -61,7 +61,7 @@ flowchart LR
 2. **Checkpoints** (`sampling.py`). One every 10, 25 or 50 miles, plus the start and the end. The arrival times come from TomTom's travel times along the road, not from an average speed.
 3. **Weather** (`weather.py`, `forecast.py`). Each checkpoint gets the forecast for the time the truck is there. Wind is read between the two full hours around it. Rain and snow are the total of the hour it falls in.
 4. **Risk** (`risk.py`, `summary.py`). The worst of wind, rain and snow counts, after the two load rules.
-5. **Recommendation** (`recommendation.py`). Fewest No Travel miles, then fewest Severe miles, fewest High miles, lowest average risk and shortest time. Each point only counts when the ones before it are equal. The reason names the other routes and says where each one lost.
+5. **Recommendation** (`recommendation.py`). Fewest No Travel miles, then fewest Severe miles, fewest High miles, lowest average risk and shortest time. Each point only counts when the ones before it are equal. The reason names the other routes and says where each one lost, and "How routes are ranked" shows the steps side by side and marks the one that decided.
 6. **Heatmap** (`corridor.py`). A grid of squares around the routes, each with its risk for every hour from 0 to 48.
 
 In the frontend, `App.tsx` holds the page, `map/MapController.ts` has everything that touches the map, and `lib/` has small functions without React.
@@ -188,7 +188,7 @@ The tests never call an outside service, so they need no key. GitHub runs all of
 - **Not an offline app.** Without a connection the page says so and keeps the open plan, but it can't plan a new trip or be opened again.
 - **Breaks are not in the ratings.** The app says when you arrive with the breaks, but each checkpoint is rated for a drive without stops.
 - **US only.** With Canada switched on, TomTom put "Cheyenne Way, Ontario" above "Cheyenne, WY".
-- **Whole words in the search.** TomTom's geocoder does not complete words: "Chicago" works, "Chica" does not.
+- **Small places need their whole name.** TomTom's geocoder does not complete words: "Denv" gives it Dent, Missouri. So the server has its own list of the 7,512 US towns with 5,000 people or more and finds those while you type. TomTom adds the rest, addresses and ZIP codes.
 - **About 13 days ahead.** The forecast covers 16 days and has to reach past the trip and the 48 hours of the heatmap.
 - **Free weather calls.** Open-Meteo allows 10,000 a day and 600 a minute, and counts every point on the map as one. Dallas to Fort Worth costs about 50, Denver to Salt Lake City 125, New York to Los Angeles 380, or 870 with a checkpoint every 10 miles. Answers are kept for an hour. When the limit per minute is reached, the server waits for the next minute instead of giving up.
 - **Not for business use as it is.** Open-Meteo's free plan is for non-commercial use, so a real product needs the paid one. It also counts calls by IP address, and apps on Render share theirs, so the limit can come earlier there.

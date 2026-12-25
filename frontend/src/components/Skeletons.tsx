@@ -97,7 +97,7 @@ export function RoutesSkeleton() {
               <RouteCard key={route.id} plan={SAMPLE} route={route} selected={i === 0} onSelect={nothing} />
             ))}
           </div>
-          <RankingRules />
+          <RankingRules routes={SAMPLE.routes} />
         </div>
         <div className="space-y-4 border-t border-slate-200 pt-5">
           <RouteStrip plan={SAMPLE} route={SAMPLE.routes[0]} selected={null} onSelect={nothing} />

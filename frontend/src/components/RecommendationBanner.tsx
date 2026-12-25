@@ -1,8 +1,9 @@
-import type { Plan } from '../api/types'
+import type { Plan, Route } from '../api/types'
 import { requiredBreaks } from '../lib/breaks'
 import { formatTime } from '../lib/format'
 import { riskVerdict } from '../lib/notes'
 import { Icon } from './Icon'
+import { RankingTable } from './RankingTable'
 
 // The colours of US road signs: green shows the way, yellow warns, red stops.
 const SIGNS = {
@@ -91,13 +92,14 @@ export function RoutesHeading() {
   )
 }
 
-export function RankingRules() {
+export function RankingRules({ routes }: { routes: Route[] }) {
   return (
     <details className="text-sm text-slate-700">
       <summary className="cursor-pointer py-0.5 font-medium underline-offset-2 hover:underline pointer-coarse:py-3">
         How routes are ranked
       </summary>
-      <p className="mt-1">
+      <RankingTable routes={routes} />
+      <p className="mt-2">
         Fewest No Travel miles first, then fewest Severe miles, fewest High miles and lowest average risk. The fastest route only wins when
         all of these are exactly equal.
       </p>

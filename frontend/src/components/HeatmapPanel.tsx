@@ -2,8 +2,9 @@ import { type ReactNode, type RefObject, useCallback, useEffect, useId, useMemo,
 import type { Heatmap, Plan, Route } from '../api/types'
 import type { MapController } from '../map/MapController'
 import { formatSliderTime, formatTick } from '../lib/format'
-import { truckRisk } from '../lib/geo'
+import { truckPose, truckRisk } from '../lib/geo'
 import { RISK_BY_KEY, RISK_LEVELS, type RiskMeta } from '../lib/risk'
+import { lightAt } from '../lib/sun'
 import { worstByHour } from '../lib/timeline'
 import { Icon } from './Icon'
 import { RiskSwatch } from './RiskLabels'
@@ -93,6 +94,8 @@ export function HeatmapPanel({ plan, heatmap, route, controllerRef }: Props) {
 
   const levels = useMemo(() => worstByHour(heatmap), [heatmap])
   const worst = RISK_LEVELS[levels[hour]]
+  const [lon, lat] = useMemo(() => (route.line.length ? truckPose(route, plan.departure_utc, hour).position : [0, 0]), [route, plan, hour])
+  const light = lightAt(Date.parse(plan.departure_utc) + hour * 3_600_000, lat, lon)
   const time = formatSliderTime(plan.departure_utc, hour, plan.origin.timezone)
 
   return (
@@ -119,7 +122,10 @@ export function HeatmapPanel({ plan, heatmap, route, controllerRef }: Props) {
             className="flex items-baseline gap-2 text-base leading-tight sm:text-lg sm:leading-tight font-bold whitespace-nowrap tabular-nums"
           >
             {time}
-            <span className="skeleton-skip text-sm font-medium text-slate-600 max-[22rem]:hidden">{hour ? `+${hour} h` : 'start'}</span>
+            <span className="skeleton-skip text-sm font-medium text-slate-600 max-[22rem]:hidden">
+              {hour ? `+${hour} h` : 'start'}
+              <span className="hidden sm:inline">, {light}</span>
+            </span>
           </output>
           {/* Two answers, because they often differ: the storm can be near the routes without the truck ever meeting it. */}
           <dl className="mt-1 grid gap-x-4 gap-y-0.5 text-sm text-slate-700 sm:grid-flow-col sm:justify-start">

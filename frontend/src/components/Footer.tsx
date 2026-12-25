@@ -39,7 +39,7 @@ export function Footer() {
           <Link href="https://www.weather.gov/">US National Weather Service</Link>
         </Credit>
         <Credit what="Routes and places">
-          <Link href="https://www.tomtom.com/">TomTom</Link>
+          <Link href="https://www.tomtom.com/">TomTom</Link>, towns by <Link href="https://www.geonames.org/">GeoNames</Link> (CC BY 4.0)
         </Credit>
         <Credit what="Map">
           <Link href="https://openfreemap.org/">OpenFreeMap</Link>, © <Link href="https://www.openmaptiles.org/">OpenMapTiles</Link>, data ©{' '}

@@ -1,14 +1,18 @@
-"""Place search with the TomTom Geocoding API. It has no as-you-type mode, so cut-off words can miss."""
+"""Place search: our own list of towns first, because it knows half-typed names, then the TomTom Geocoding API for the rest."""
 import hashlib
+import logging
 from dataclasses import dataclass
 
 from django.conf import settings
 from django.core.cache import cache
 
-from .errors import BadInputError, NotConfiguredError
+from .cities import cities_starting_with
+from .errors import ApiError, BadInputError, NotConfiguredError
 from .http import json_body, request
 from .text import clean_text
 from .timeutil import timezone_at
+
+log = logging.getLogger(__name__)
 
 URL = "https://api.tomtom.com/maps/orbis/places/geocode"
 SERVICE = "place search"
@@ -35,10 +39,33 @@ def _to_place(result: dict) -> Place | None:
         return None
 
 
+def _known_places(text: str) -> list[Place]:
+    if "US" not in settings.GEOCODE_COUNTRIES.split(","):
+        return []
+    return [Place(title, lat, lon, timezone_at(lat, lon)) for title, lat, lon in cities_starting_with(text, MAX_RESULTS)]
+
+
 def search_places(query: str) -> list[Place]:
+    """Up to 5 places. Towns we know come first; TomTom adds smaller ones, addresses and ZIP codes when there is room."""
     text = clean_text(query)[:MAX_QUERY_LENGTH].strip()
     if sum(map(str.isalnum, text)) < MIN_QUERY_LENGTH:   # "???" would only cost a call
         raise BadInputError(f"Type at least {MIN_QUERY_LENGTH} letters or digits to search for a place.")
+    known = _known_places(text)
+    if len(known) == MAX_RESULTS:
+        return known
+    try:
+        more = _ask_tomtom(text)
+    except ApiError as exc:
+        if not known:
+            raise
+        log.info("only our own list for this search: %s", exc.code)
+        return known
+    # TomTom has its own point for the same town
+    titles = {place.title for place in known}
+    return (known + [place for place in more if place.title not in titles])[:MAX_RESULTS]
+
+
+def _ask_tomtom(text: str) -> list[Place]:
     if not settings.TOMTOM_API_KEY:
         raise NotConfiguredError("The server has no TomTom API key.")
 
