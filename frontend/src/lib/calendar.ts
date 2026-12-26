@@ -28,20 +28,40 @@ function folded(line: string): string {
   return parts.join('\r\n ')
 }
 
+function entry(plan: Plan, link: string) {
+  const [best] = plan.routes
+  const answer = plan.recommendation.do_not_travel ? 'Do not travel at this time.' : `Take ${best.label}.`
+  return {
+    title: `Drive ${plan.origin.label} to ${plan.destination.label}`,
+    arrival: requiredBreaks(best)?.arrival ?? best.arrival_utc,
+    about: [
+      `Check the weather again before you leave: ${link}`,
+      `When you planned it: ${answer} ${riskVerdict(best)}`,
+      `${formatMiles(best.distance_miles)}, ${best.duration_label} of driving.`,
+    ].join('\n'),
+  }
+}
+
+/** Google Calendar with the trip filled in. It needs no file, but it uses the driver's own reminder time. */
+export function googleCalendarLink(plan: Plan, link: string): string {
+  const { title, about, arrival } = entry(plan, link)
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: title,
+    dates: `${stamp(plan.departure_utc)}/${stamp(arrival)}`,
+    details: about,
+    location: plan.origin.label,
+  })
+  return `https://calendar.google.com/calendar/render?${params}`
+}
+
 /**
  * The trip as a calendar file (RFC 5545) with one reminder. The calendar of the phone does the reminding, so there is no account and
  * nothing is stored on a server. The link in it plans the trip again, with the weather of that moment.
  */
 export function calendarFile(plan: Plan, link: string): string {
-  const { origin, destination, departure_utc, generated_at, recommendation } = plan
-  const [best] = plan.routes
-  const arrival = requiredBreaks(best)?.arrival ?? best.arrival_utc
-  const answer = recommendation.do_not_travel ? 'Do not travel at this time.' : `Take ${best.label}.`
-  const about = [
-    `Check the weather again before you leave: ${link}`,
-    `When you planned it: ${answer} ${riskVerdict(best)}`,
-    `${formatMiles(best.distance_miles)}, ${best.duration_label} of driving.`,
-  ].join('\n')
+  const { origin, departure_utc, generated_at } = plan
+  const { title, about, arrival } = entry(plan, link)
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -51,7 +71,7 @@ export function calendarFile(plan: Plan, link: string): string {
     `DTSTAMP:${stamp(generated_at)}`,
     `DTSTART:${stamp(departure_utc)}`,
     `DTEND:${stamp(arrival)}`,
-    `SUMMARY:${escaped(`Drive ${origin.label} to ${destination.label}`)}`,
+    `SUMMARY:${escaped(title)}`,
     `LOCATION:${escaped(origin.label)}`,
     `DESCRIPTION:${escaped(about)}`,
     `URL:${link}`,

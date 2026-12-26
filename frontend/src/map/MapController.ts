@@ -19,6 +19,7 @@ import {
 import type { Feature, FeatureCollection, GeoJsonProperties, Geometry } from 'geojson'
 import type { Checkpoint, Plan, Route } from '../api/types'
 import { formatSliderTime, formatTime, formatWind } from '../lib/format'
+import type { StopOnRoute } from '../lib/truckStops'
 import { tagPosition, type TruckPose, truckPose } from '../lib/geo'
 import { CAUSES, RISK_BY_KEY, RISK_LEVELS, type RiskMeta, routeColor, routeShades } from '../lib/risk'
 import type { MapMode } from '../lib/mapMode'
@@ -177,6 +178,7 @@ export class MapController {
   private truck = new Marker({ element: truckElement(), rotationAlignment: 'map' })
   private fit = new FitControl(() => this.showWholeTrip()) // only on the map while there are routes to show
   private popup = new Popup({ maxWidth: '300px', offset: 14, focusAfterOpen: false })
+  private stopDot = new Marker({ element: element('div', 'stop-dot') }) // the truck stop that the popup is about
   private cellTip = new Popup({ closeButton: false, closeOnClick: false, offset: 10, className: 'cell-tip' })
 
   constructor(container: HTMLElement, callbacks: MapCallbacks) {
@@ -208,7 +210,10 @@ export class MapController {
     })
     // An open checkpoint would half cover the name tags.
     this.popup.on('open', () => container.classList.add('checkpoint-open'))
-    this.popup.on('close', () => container.classList.remove('checkpoint-open'))
+    this.popup.on('close', () => {
+      container.classList.remove('checkpoint-open')
+      this.stopDot.remove()
+    })
     this.map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     this.map.addControl(new AttributionControl({ compact: true }), 'bottom-left') // index.css moves it to the top on large screens
     this.styleTimer = window.setTimeout(() => this.map.setStyle(PLAIN_STYLE, { diff: false }), STYLE_TIMEOUT_MS)
@@ -287,15 +292,28 @@ export class MapController {
     const checkpoint = route?.checkpoints[index]
     if (!route || !checkpoint) return
     this.stopRide()
-    const center: LngLatLike = [checkpoint.lon, checkpoint.lat]
     this.selectRoute(routeId)
+    this.showPlace([checkpoint.lon, checkpoint.lat], 7.5, this.checkpointInfo(route.label, checkpoint))
+  }
+
+  /** A truck stop, close enough to see its exit. */
+  focusStop(routeId: string, stop: StopOnRoute): void {
+    const route = this.plan?.routes.find((r) => r.id === routeId)
+    if (this.destroyed || !this.layersAdded || !route) return
+    this.stopRide()
+    this.selectRoute(routeId)
+    this.showPlace([stop.lon, stop.lat], 12, stopInfo(route.label, stop))
+    this.stopDot.setLngLat([stop.lon, stop.lat]).addTo(this.map)
+  }
+
+  private showPlace(center: [number, number], minZoom: number, info: HTMLElement): void {
     this.map.easeTo({
       center,
-      zoom: Math.max(this.map.getZoom(), 7.5),
+      zoom: Math.max(this.map.getZoom(), minZoom),
       duration: animationMs(600),
       offset: this.panelWidth ? [this.panelWidth / 2, -60] : [0, 0],
     })
-    this.popup.setLngLat(center).setDOMContent(this.checkpointInfo(route.label, checkpoint)).addTo(this.map)
+    this.popup.setLngLat(center).setDOMContent(info).addTo(this.map)
   }
 
   /** Undoes any dragging and zooming. Without a plan it goes back to the whole country. */
@@ -802,6 +820,16 @@ export class MapController {
     )
     return info
   }
+}
+
+function stopInfo(routeLabel: string, { name, town, mile, lat, lon }: StopOnRoute): HTMLElement {
+  const link = element('a', 'directions', 'Directions in Google Maps') as HTMLAnchorElement
+  link.href = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`
+  link.target = '_blank'
+  link.rel = 'noreferrer'
+  const info = element('div', 'checkpoint-info')
+  info.append(element('strong', '', name), element('div', '', town), element('div', '', `${routeLabel}, mile ${Math.round(mile)}`), link)
+  return info
 }
 
 function cellSquares({ heatmap }: Plan) {

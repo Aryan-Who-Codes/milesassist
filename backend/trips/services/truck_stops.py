@@ -12,7 +12,7 @@ log = logging.getLogger(__name__)
 
 URL = "https://api.tomtom.com/maps/orbis/places/nearbySearch/.json"
 SERVICE = "truck stop search"
-TRUCK_STOP = "7358"      # TomTom's category
+TRUCK_STOP = "7358"      # TomTom's category. Its "rest areas" (7395) include benches in a park
 RADIUS_M = 40_000        # the last 50 miles before the break, when the point is in the middle of them
 MAX_RESULTS = 50
 TIMEOUT_S = 8

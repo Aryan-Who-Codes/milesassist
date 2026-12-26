@@ -20,6 +20,8 @@ import { useOnline } from './hooks/useOnline'
 import { useServerWake } from './hooks/useServerWake'
 import { useTripPlan } from './hooks/useTripPlan'
 import { betterDeparture, goodDeparture } from './lib/betterDeparture'
+import { isLargeScreen } from './lib/screen'
+import type { StopOnRoute } from './lib/truckStops'
 import type { TripFormValues } from './lib/validate'
 import type { MapController } from './map/MapController'
 
@@ -94,6 +96,13 @@ export default function App() {
     controllerRef.current?.focusCheckpoint(id, index)
   }, [])
 
+  function showStop(stop: StopOnRoute) {
+    const { id } = plan!.routes[0] // the break is about the recommended route
+    selectRoute(id)
+    controllerRef.current?.focusStop(id, stop)
+    if (!isLargeScreen()) document.getElementById('map')?.scrollIntoView({ block: 'center' })
+  }
+
   return (
     <div className="min-h-dvh bg-white text-ink">
       {plan && route && trip && <TripSheet plan={plan} route={route} trip={trip} />}
@@ -158,7 +167,7 @@ export default function App() {
             <div aria-live="polite" className="space-y-4">
               {isPending && <LoadingPlan />}
               {isPending && <TipSkeleton />}
-              {plan && <RecommendationBanner plan={plan} good={good ?? null} />}
+              {plan && <RecommendationBanner plan={plan} good={good ?? null} onShowStop={showStop} />}
               {better && values && (
                 <BetterDepartureCard plan={plan!} better={better} onPlan={() => submit({ ...values, departure: better.departure })} />
               )}

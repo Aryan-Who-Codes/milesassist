@@ -605,6 +605,21 @@ main details:not(.maplibregl-ctrl) > summary:hover::after {
   margin-top: 2px;
   color: var(--color-slate-600);
 }
+.stop-dot {
+  width: 16px;
+  height: 16px;
+  background: #111113;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.4);
+}
+.checkpoint-info .directions {
+  margin-top: 4px;
+  padding: 4px 0;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 /* "#map" makes these win over MapLibre's own CSS, which loads later. */
 #map .maplibregl-popup:not(.cell-tip) .maplibregl-popup-content {
   padding: 14px 16px 12px;

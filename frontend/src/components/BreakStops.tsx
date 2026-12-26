@@ -1,12 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
 import { findTruckStops } from '../api/client'
 import type { Route } from '../api/types'
-import { searchPoint, stopsBefore } from '../lib/truckStops'
+import { searchPoint, type StopOnRoute, stopsBefore } from '../lib/truckStops'
+import { Icon } from './Icon'
 
-const mapsLink = (lat: number, lon: number) => `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`
+interface Props {
+  route: Route
+  mile: number // where the break is due
+  onShow: (stop: StopOnRoute) => void
+}
 
 /** Where to take the break: truck stops beside the road, shortly before it is due. They come after the plan and never hold it up. */
-export function BreakStops({ route, mile }: { route: Route; mile: number }) {
+export function BreakStops({ route, mile, onShow }: Props) {
   const point = searchPoint(route, mile)
   const { data, isError } = useQuery({
     queryKey: ['truck-stops', point],
@@ -20,21 +25,23 @@ export function BreakStops({ route, mile }: { route: Route; mile: number }) {
   if (!stops.length) return <p className={NOTE}>We found no truck stop beside the road in the 45 miles before that, so plan it early.</p>
   return (
     <ul aria-label="Truck stops before the break" className="mt-2 divide-y divide-slate-200 rounded-xl bg-white">
-      {stops.map(({ name, town, lat, lon, mile }) => (
-        <li key={`${lat},${lon}`}>
-          <a
-            href={mapsLink(lat, lon)}
-            target="_blank"
-            rel="noreferrer"
-            title={`Open ${name} in Google Maps`}
-            className="flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-2 text-[13px] leading-tight no-underline"
+      {stops.map((stop) => (
+        <li key={`${stop.lat},${stop.lon}`}>
+          <button
+            type="button"
+            title={`Show ${stop.name} on the map`}
+            onClick={() => onShow(stop)}
+            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-[13px] leading-tight hover:bg-slate-200"
           >
             <span className="min-w-0">
-              <span className="block font-semibold wrap-anywhere text-ink underline underline-offset-2">{name}</span>
-              <span className="mt-0.5 block text-slate-600">{town}</span>
+              <span className="block font-semibold wrap-anywhere text-ink">{stop.name}</span>
+              <span className="mt-0.5 block text-slate-600">{stop.town}</span>
             </span>
-            <span className="shrink-0 text-slate-600 tabular-nums">mile {Math.round(mile).toLocaleString('en-US')}</span>
-          </a>
+            <span className="flex shrink-0 items-center gap-1.5 text-slate-600 tabular-nums">
+              mile {Math.round(stop.mile).toLocaleString('en-US')}
+              <Icon name="pin" className="h-4 w-4" />
+            </span>
+          </button>
         </li>
       ))}
     </ul>

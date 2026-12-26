@@ -5,6 +5,7 @@ import type { GoodDeparture } from '../lib/betterDeparture'
 import type { IconName } from '../lib/icons'
 import { formatMiles, formatTime, formatTyped, townOf } from '../lib/format'
 import { riskVerdict } from '../lib/notes'
+import type { StopOnRoute } from '../lib/truckStops'
 import { RISK_BY_KEY, RISK_LEVELS } from '../lib/risk'
 import { BreakStops } from './BreakStops'
 import { Icon } from './Icon'
@@ -29,8 +30,14 @@ function Fact({ icon, title, children, below }: { icon: IconName; title: string;
   )
 }
 
+interface Props {
+  plan: Plan
+  good: GoodDeparture | null
+  onShowStop: (stop: StopOnRoute) => void
+}
+
 /** Answers "which way, and is it safe?" first. The reasoning comes after. */
-export function RecommendationBanner({ plan, good }: { plan: Plan; good: GoodDeparture | null }) {
+export function RecommendationBanner({ plan, good, onShowStop }: Props) {
   const { reason, trade_off, do_not_travel } = plan.recommendation
   const [best] = plan.routes
   const breaks = requiredBreaks(best)
@@ -46,7 +53,7 @@ export function RecommendationBanner({ plan, good }: { plan: Plan; good: GoodDep
           <Fact
             icon="pause"
             title={`30 min break by mile ${Math.floor(breaks.stops[0].mile)}`}
-            below={<BreakStops route={best} mile={breaks.stops[0].mile} />}
+            below={<BreakStops route={best} mile={breaks.stops[0].mile} onShow={onShowStop} />}
           >
             US rules ask for it after 8 hours of driving. With it you arrive {formatTime(breaks.arrival, plan.destination.timezone)}.
           </Fact>

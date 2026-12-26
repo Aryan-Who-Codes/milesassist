@@ -140,9 +140,9 @@ After the plan is on screen, the page asks the US National Weather Service for t
 
 For more than 8 hours of driving the app adds the 30 minute break of the US rules to the arrival, and for more than 11 hours the 10-hour rests too, with the mile where each one is due. "Print trip sheet" puts them on paper with every checkpoint, for the cab. That is for one driver who starts rested. The ratings use the drive without stops.
 
-Under the break are the last few truck stops the driver reaches before it is due, with their mile and a link to Google Maps. TomTom finds them, and the page keeps those within 2 miles of the road. They come after the plan, so they never hold it up. The code is in `truck_stops.py` and `frontend/src/lib/truckStops.ts`.
+Under the break are the last few truck stops the driver reaches before it is due, with their mile. A click shows one on the map, with a link to Google Maps for the turn by turn directions. TomTom finds them, and the page keeps those within 2 miles of the road. They come after the plan, so they never hold it up. Restaurants and hotels are not listed, because most have no room for a trailer. TomTom's rest areas are not either: that list had a bench in a park. The code is in `truck_stops.py` and `frontend/src/lib/truckStops.ts`.
 
-"Remind me" saves a later trip as a calendar file with one reminder, an hour before the start. The link in it plans the trip again with the weather of that moment. The calendar of the phone does the reminding, because a push message from a server would need stored trips and a server that never sleeps.
+"Remind me" puts a later trip in the calendar of the driver, through a link to Google Calendar or a file for Apple Calendar and Outlook. The link in the entry plans the trip again with the weather of that moment. The file asks for one reminder, an hour before the start, while Google uses the reminder time of the driver. The calendar does the reminding, because a push message from a server would need stored trips and a server that never sleeps.
 
 ## Why it runs in two places
 
@@ -262,7 +262,7 @@ Every field is checked twice: in the browser, so the driver sees the problem nex
 <details>
 <summary><b>Privacy</b>: what is sent where</summary>
 
-The TomTom key stays on the server. There are no accounts, no cookies and no tracking. The browser remembers the empty weight, the checkpoint distance and the map style, nothing else. A planned trip is also in the address of the page, after the `#`, so a reload, Back and Forward work and a link can be shared. Browsers don't send that part to any server. A trip that starts or ends at "My location" is left out of the address. TomTom gets the search text, the two places and a point on the road before the break, Open-Meteo and the National Weather Service get points along the routes, sometimes straight from the browser, and OpenFreeMap sees which part of the map is open, as does EOX when the satellite photos are on. The server log has no visitor addresses and no search texts.
+The TomTom key stays on the server. There are no accounts, no cookies and no tracking. The browser remembers the empty weight, the checkpoint distance and the map style, nothing else. A planned trip is also in the address of the page, after the `#`, so a reload, Back and Forward work and a link can be shared. Browsers don't send that part to any server. A trip that starts or ends at "My location" is left out of the address. TomTom gets the search text, the two places and a point on the road before the break, Open-Meteo and the National Weather Service get points along the routes, sometimes straight from the browser, Google gets the trip only when the driver picks Google Calendar or its directions, and OpenFreeMap sees which part of the map is open, as does EOX when the satellite photos are on. The server log has no visitor addresses and no search texts.
 
 </details>
 
