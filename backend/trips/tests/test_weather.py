@@ -27,7 +27,7 @@ def test_the_request(web):
     fetch_forecasts([(41.88, -87.63), (32.78, -96.8)], days=3)
     sent = query(web.calls[0].request)
     assert sent == {
-        "latitude": "41.90,32.80", "longitude": "-87.65,-96.80", "hourly": ",".join(HOURLY),
+        "latitude": "41.88,32.78", "longitude": "-87.64,-96.80", "hourly": ",".join(HOURLY),
         "wind_speed_unit": "mph", "precipitation_unit": "inch",
         "timeformat": "unixtime", "timezone": "GMT", "forecast_days": "3",
     }
@@ -52,7 +52,7 @@ def test_neighbours_and_repeats_share_one_call(web):
     web.add_callback("GET", OPEN_METEO, answer)
     assert len(fetch_forecasts([(40, -90), (40.01, -90.01), (40, -90)], days=3)) == 3
     assert query(web.calls[0].request)["latitude"] == "40.00"
-    fetch_forecasts([(40.02, -90)], days=3)
+    fetch_forecasts([(40.005, -90)], days=3)
     assert len(web.calls) == 1   # from the cache
 
 

@@ -1,7 +1,7 @@
 """Hourly forecasts from Open-Meteo.
 
 Open-Meteo counts every location as one call (600 a minute, 10,000 a day on the free tier),
-so nearby points share one 0.05 degree cell and answers are cached for an hour.
+so nearby points share one 0.02 degree cell and answers are cached for an hour.
 
 It counts by IP address, and on a free host the server shares its address with other people's apps, so
 the day can be used up by strangers. Then the visitor's browser, which has an allowance of its own, asks
@@ -20,7 +20,7 @@ from .http import daily_limit_message, json_body, request
 URL = "https://api.open-meteo.com/v1/forecast"
 SERVICE = "weather service"
 HOURLY = ("wind_speed_10m", "wind_gusts_10m", "rain", "showers", "snowfall")
-CELL_DEGREES = 0.05            # about 3 miles
+CELL_DEGREES = 0.02            # about a mile. Wider cells moved a 44.6 mph checkpoint over the 45 mph limit
 LOCATIONS_PER_REQUEST = 100
 MAX_PARALLEL_REQUESTS = 4
 TIMEOUT_S = 15
