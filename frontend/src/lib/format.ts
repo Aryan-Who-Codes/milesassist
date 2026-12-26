@@ -48,6 +48,17 @@ export function formatTick(departureUtc: string, hour: number, timeZone: string)
   return `${format(when, { weekday: 'short', timeZone })} ${time}`
 }
 
+/** Only the town of an address: "1600 Main St, Denver, CO 80239" -> "Denver, CO". A town stays as it is. */
+export function townOf(place: string): string {
+  const parts = place.split(', ')
+  return parts.length > 2
+    ? parts
+        .slice(-2)
+        .join(', ')
+        .replace(/ \d{5}(-\d{4})?$/, '')
+    : place
+}
+
 /** A clock time as typed, "2026-12-26T08:00" -> "Sat, Dec 26, 8:00 AM" */
 export function formatTyped(clock: string): string {
   return format(clock, { ...DAY_AND_TIME, month: 'short', day: 'numeric' })

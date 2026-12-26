@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Place } from '../api/types'
 import { makeCheckpoint, makePlan, makeRoute } from '../test/plan'
 import { addDays, clockAt, departurePresets, nextFullHour, timesOn, weekday } from './clock'
-import { formatDuration, formatMiles, formatSliderTime, formatTime, formatTyped, zoneName, formatWind, formatTick } from './format'
+import { formatDuration, formatMiles, formatSliderTime, formatTime, formatTyped, zoneName, formatWind, formatTick, townOf } from './format'
 import { pointsAlong, tagPosition, truckPose } from './geo'
 import { overweightNote, planNotes, riskVerdict } from './notes'
 import { RISK_LEVELS, routeColor } from './risk'
@@ -24,6 +24,12 @@ describe('risk levels', () => {
 })
 
 describe('format', () => {
+  it('finds the town in an address', () => {
+    expect(townOf('12500 E Martin Luther King Junior Blvd, Denver, CO 80207')).toBe('Denver, CO')
+    expect(townOf('Truth or Consequences, NM')).toBe('Truth or Consequences, NM')
+    expect(townOf('My location')).toBe('My location')
+  })
+
   it('numbers', () => {
     expect(formatMiles(1109.4)).toBe('1,109 mi')
     expect(formatDuration(4500)).toBe('1 h 15 min')

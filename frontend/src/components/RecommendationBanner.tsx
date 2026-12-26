@@ -3,7 +3,7 @@ import type { Plan, Route, Stop } from '../api/types'
 import { requiredBreaks } from '../lib/breaks'
 import type { GoodDeparture } from '../lib/betterDeparture'
 import type { IconName } from '../lib/icons'
-import { formatMiles, formatTime, formatTyped } from '../lib/format'
+import { formatMiles, formatTime, formatTyped, townOf } from '../lib/format'
 import { riskVerdict } from '../lib/notes'
 import { RISK_BY_KEY, RISK_LEVELS } from '../lib/risk'
 import { Icon } from './Icon'
@@ -131,15 +131,15 @@ function End({ name, iso, stop, right }: { name: string; iso: string; stop: Stop
     <div className={`min-w-0 ${right ? 'text-right' : ''}`}>
       <dt className="sr-only">{name}</dt>
       <dd>
-        <span className="block text-[1.65rem] leading-none font-bold tracking-[-0.035em] whitespace-nowrap tabular-nums">
+        <span className="block text-[clamp(1.3rem,6.6vw,1.65rem)] leading-none font-bold tracking-[-0.035em] whitespace-nowrap tabular-nums">
           {clock}
-          <span className="text-sm font-semibold tracking-normal">
+          <span className="text-sm font-semibold tracking-normal max-[359px]:text-xs">
             {' '}
             {half} {zone}
           </span>
         </span>
-        <span className="mt-1.5 block text-[13px] leading-tight opacity-70">
-          {day}, {stop.label}
+        <span title={stop.label} className="mt-1.5 line-clamp-2 text-[13px] leading-tight text-balance wrap-anywhere opacity-70">
+          {day}, {townOf(stop.label)}
         </span>
       </dd>
     </div>

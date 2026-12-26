@@ -16,8 +16,13 @@ export function TripSummary({ trip, onEdit, onCancel }: { trip: PlanRequest; onE
         <span className="h-2.5 w-2.5 rounded-[2px] bg-ink" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] leading-snug font-semibold tracking-[-0.02em] text-balance">
-          {trip.origin.label} to {trip.destination.label}
+        {/* on one line when both fit, else one below the other. An address gets two lines at most. */}
+        <p
+          title={`${trip.origin.label} to ${trip.destination.label}`}
+          className="flex flex-wrap gap-x-[0.28em] text-[15px] leading-snug font-semibold tracking-[-0.02em]"
+        >
+          <span className="line-clamp-2 max-w-full wrap-anywhere">{trip.origin.label}</span>{' '}
+          <span className="line-clamp-2 max-w-full wrap-anywhere">to {trip.destination.label}</span>
         </p>
         <p className="mt-0.5 flex flex-wrap gap-x-2.5 text-xs leading-snug text-slate-600">
           <span>{formatTyped(trip.departure)}</span>

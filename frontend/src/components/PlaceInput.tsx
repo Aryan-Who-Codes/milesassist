@@ -79,10 +79,11 @@ export function PlaceInput({ label, value, onChange, error, end }: Props) {
           maxLength={120} // same as MAX_QUERY_LENGTH in backend/trips/services/geocoding.py
           placeholder={end ? 'Drop-off city, address or ZIP' : 'Pickup city, address or ZIP'}
           value={shown}
+          title={value?.title}
           onChange={(e) => type(e.target.value)}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          className="h-14 short:h-12 w-full rounded-2xl bg-transparent pr-14 pl-11 text-base font-medium outline-none placeholder:font-normal placeholder:text-slate-600"
+          className="h-14 short:h-12 w-full rounded-2xl bg-transparent pr-14 pl-11 text-base font-medium text-ellipsis outline-none placeholder:font-normal placeholder:text-slate-600"
         />
         {/* a ring for the start and a square for the end; TripForm draws the road between them */}
         <span
@@ -111,7 +112,7 @@ export function PlaceInput({ label, value, onChange, error, end }: Props) {
                   onPointerDown={(e) => e.preventDefault()} // keep the focus in the input
                   onClick={() => choose(place)}
                   onMouseEnter={() => setHighlight(i)}
-                  className={`flex min-h-11 cursor-pointer items-center pr-3 pl-11 ${i === highlight ? 'bg-slate-100 text-ink' : 'text-slate-800'}`}
+                  className={`flex min-h-11 cursor-pointer items-center py-2 pr-3 pl-11 leading-snug wrap-anywhere ${i === highlight ? 'bg-slate-100 text-ink' : 'text-slate-800'}`}
                 >
                   {place.title}
                 </li>
