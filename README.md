@@ -271,8 +271,8 @@ The free API goes to sleep after 15 minutes without visitors and needs about a m
 
 ## How I worked
 
-I used an AI assistant, Claude Code, to work on the code with me. What the app does and how it should feel were my decisions: I turned down two complete designs before this one, separated the warnings a driver has to check from the ones that are only good to know, and asked for a map that can fill the screen on its own. I went through the screens myself and sent back what was confusing.
+I built this for the brief above and used Claude Code alongside as a coding assistant. I decided what the app does, how it looks and what to leave out, tried every screen on small and large windows, in light and dark, and kept changing what was confusing until a driver could read the answer at a glance.
 
-The rules from the brief are the part that must not be wrong, so they are covered by tests, together with the arrival times and the ranking.
+The rules from the brief are the part that must not be wrong, so the ratings, the arrival times and the ranking are covered by tests.
 
-The first commit is large because it holds the whole first version, which was put on GitHub once it worked. The commits after it are the changes since then.
+The first commit is large because it holds the whole first version. The commits after it are the changes since then.
