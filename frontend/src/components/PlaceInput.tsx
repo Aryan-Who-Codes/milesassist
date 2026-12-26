@@ -88,7 +88,7 @@ export function PlaceInput({ label, value, onChange, error, end }: Props) {
         {/* a ring for the start and a square for the end; TripForm draws the road between them */}
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute top-1/2 left-4.5 h-3 w-3 -translate-y-1/2 ${end ? 'rounded-[2px] bg-ink' : 'rounded-full border-[3.5px] border-ink'}`}
+          className={`pointer-events-none absolute top-1/2 left-4.5 h-3 w-3 -translate-y-1/2 ${end ? 'rounded-[2px]' : 'rounded-full border-[3.5px]'} ${error ? (end ? 'bg-red-600' : 'border-red-600') : end ? 'bg-ink' : 'border-ink'}`}
         />
 
         {/* over the rest like the suggestions, so nothing moves while typing */}

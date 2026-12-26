@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, searchPlaces } from '../api/client'
 import type { Place } from '../api/types'
-import { toPlanRequest } from '../lib/validate'
+import { toPlanRequest, type TripFormValues } from '../lib/validate'
 import { TripForm } from './TripForm'
 
 vi.mock('../api/client', async (original) => ({ ...(await original<object>()), searchPlaces: vi.fn() }))
@@ -17,10 +17,10 @@ const PLACES: Record<string, Place> = {
 
 const onSubmit = vi.fn()
 
-function renderForm(serverError: ApiError | null = null) {
+function renderForm(serverError: ApiError | null = null, values: TripFormValues | null = null) {
   const form = (error: ApiError | null) => (
     <QueryClientProvider client={new QueryClient()}>
-      <TripForm serverError={error} onSubmit={onSubmit} />
+      <TripForm serverError={error} values={values} onSubmit={onSubmit} />
     </QueryClientProvider>
   )
   const { rerender } = render(form(serverError))
@@ -180,6 +180,21 @@ describe('trip form', () => {
     expect(screen.getByRole('alert').textContent).toBe('Too heavy for this road.')
     await user.click(screen.getByRole('button', { name: 'Light 25,000' }))
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  })
+
+  it("goes to the field of the server's message, also for a trip from a link", () => {
+    const trip: TripFormValues = {
+      origin: PLACES.chicago,
+      destination: PLACES.dallas,
+      departure: '2026-12-26T08:00',
+      load: '42,000',
+      emptyWeight: '',
+      interval: 25,
+    }
+    const { showServerError } = renderForm(null, trip)
+    showServerError(new ApiError('invalid_request', 'Not valid.', { load_lb: ['Too heavy for this road.'] }))
+    expect(screen.getByRole('alert').textContent).toBe('Too heavy for this road.')
+    expect(document.activeElement).toBe(field(/^Load weight/))
   })
 
   it('warns about a truck that is too heavy, but still plans the trip', async () => {

@@ -103,13 +103,18 @@ export function TripForm({ serverError, values = null, onSubmit, onClose }: Prop
   const [seenError, setSeenError] = useState(serverError)
   if (serverError !== seenError) {
     setSeenError(serverError)
-    showTruckFor(serverErrors(serverError))
+    const found = serverErrors(serverError)
+    if (Object.keys(found).length) setChecked(true) // also for a trip from a link, where nobody pressed the button
+    showTruckFor(found)
   }
 
-  // After a failed attempt, go to the first field that needs a change.
+  // After a failed attempt, or a "no" from the server, go to the first field that needs a change.
   useEffect(() => {
-    if (attempts) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid]')?.focus()
-  }, [attempts])
+    if (!attempts && !serverError) return
+    const field = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid]')
+    field?.focus({ preventScroll: true })
+    field?.scrollIntoView?.({ block: 'center' }) // in the middle, so the message below it is in view too
+  }, [attempts, serverError])
 
   return (
     <form
