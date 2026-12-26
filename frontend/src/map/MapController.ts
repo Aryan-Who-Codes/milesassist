@@ -311,7 +311,7 @@ export class MapController {
       center,
       zoom: Math.max(this.map.getZoom(), minZoom),
       duration: animationMs(600),
-      offset: this.panelWidth ? [this.panelWidth / 2, -60] : [0, 0],
+      offset: isLargeScreen() ? [this.panelWidth / 2, this.panelWidth && -60] : [0, 70], // on phones the popup stays clear of the buttons
     })
     this.popup.setLngLat(center).setDOMContent(info).addTo(this.map)
   }

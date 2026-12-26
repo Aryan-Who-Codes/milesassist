@@ -43,6 +43,17 @@ export function mileAt({ checkpoints, distance_miles }: Route, now: number): num
   return from.mile + ((to.mile - from.mile) * (now - left)) / (arrives - left)
 }
 
+/** The other way round: when (ISO time) the truck is at that mile. */
+export function timeAt({ checkpoints }: Route, mile: number): string {
+  const next = Math.max(
+    1,
+    checkpoints.findIndex((c) => c.mile >= mile),
+  )
+  const [from, to] = [checkpoints[next - 1], checkpoints[next]]
+  const [left, arrives] = [Date.parse(from.eta_utc), Date.parse(to.eta_utc)]
+  return new Date(left + ((arrives - left) * (mile - from.mile)) / (to.mile - from.mile)).toISOString()
+}
+
 export interface TruckPose {
   position: Point
   heading: number // degrees, clockwise from north

@@ -53,7 +53,7 @@ export function RecommendationBanner({ plan, good, onShowStop }: Props) {
           <Fact
             icon="pause"
             title={`30 min break by mile ${Math.floor(breaks.stops[0].mile)}`}
-            below={<BreakStops route={best} mile={breaks.stops[0].mile} onShow={onShowStop} />}
+            below={<BreakStops route={best} mile={breaks.stops[0].mile} timezone={plan.origin.timezone} onShow={onShowStop} />}
           >
             US rules ask for it after 8 hours of driving. With it you arrive {formatTime(breaks.arrival, plan.destination.timezone)}.
           </Fact>

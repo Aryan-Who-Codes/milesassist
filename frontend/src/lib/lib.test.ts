@@ -3,7 +3,7 @@ import type { Place } from '../api/types'
 import { makeCheckpoint, makePlan, makeRoute } from '../test/plan'
 import { addDays, clockAt, departurePresets, nextFullHour, timesOn, weekday } from './clock'
 import { formatDuration, formatMiles, formatSliderTime, formatTime, formatTyped, zoneName, formatWind, formatTick, townOf } from './format'
-import { pointsAlong, tagPosition, truckPose } from './geo'
+import { pointsAlong, tagPosition, truckPose, timeAt } from './geo'
 import { overweightNote, planNotes, riskVerdict } from './notes'
 import { RISK_LEVELS, routeColor } from './risk'
 import { loadTruck, saveTruck } from './savedTruck'
@@ -132,6 +132,11 @@ describe('positions on the map', () => {
     })
     expect(tagPosition(detour, [straight, detour])).toEqual([-91, 40.5])
     expect(tagPosition(straight, [straight])).toEqual([-90, 40.5])
+  })
+
+  it('knows when the truck is at a mile', () => {
+    const route = makeRoute('A') // 100 miles from 14:00 to 16:00
+    expect([0, 25, 100].map((mile) => timeAt(route, mile).slice(11, 16))).toEqual(['14:00', '14:30', '16:00'])
   })
 
   it('moves the truck by the arrival times and leaves it at the destination', () => {
