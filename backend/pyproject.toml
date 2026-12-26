@@ -1,9 +1,0 @@
-[tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "config.settings"
-markers = ["with_our_list: the place search uses our own list of towns"]
-
-[tool.ruff]
-line-length = 130
-
-[tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM"]
