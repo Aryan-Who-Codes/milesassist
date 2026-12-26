@@ -24,14 +24,14 @@ export function BreakStops({ route, mile, onShow }: Props) {
   const stops = stopsBefore(route, mile, data)
   if (!stops.length) return <p className={NOTE}>We found no truck stop beside the road in the 45 miles before that, so plan it early.</p>
   return (
-    <ul aria-label="Truck stops before the break" className="mt-2 divide-y divide-slate-200 rounded-xl bg-white">
+    <ul aria-label="Truck stops before the break" className="mt-2 divide-y divide-slate-200 overflow-hidden rounded-xl bg-white">
       {stops.map((stop) => (
         <li key={`${stop.lat},${stop.lon}`}>
           <button
             type="button"
             title={`Show ${stop.name} on the map`}
             onClick={() => onShow(stop)}
-            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-[13px] leading-tight hover:bg-slate-200"
+            className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left text-[13px] leading-tight -outline-offset-2 hover:bg-slate-200 focus-visible:rounded-xl"
           >
             <span className="min-w-0">
               <span className="block font-semibold wrap-anywhere text-ink">{stop.name}</span>
