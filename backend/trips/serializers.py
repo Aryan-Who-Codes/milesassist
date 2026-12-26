@@ -22,10 +22,13 @@ class NumberField(serializers.FloatField):
         return super().to_internal_value(data)
 
 
-class StopSerializer(serializers.Serializer):
-    label = serializers.CharField(max_length=200)
+class PointSerializer(serializers.Serializer):
     lat = NumberField(min_value=-90, max_value=90)
     lon = NumberField(min_value=-180, max_value=180)
+
+
+class StopSerializer(PointSerializer):
+    label = serializers.CharField(max_length=200)
 
     def validate_label(self, value: str) -> str:
         label = clean_text(value)

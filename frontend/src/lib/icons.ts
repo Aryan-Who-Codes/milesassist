@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   ArrowUpDown,
+  Bell,
   CalendarDays,
   Check,
   ChevronDown,
@@ -50,6 +51,7 @@ export const ICONS = {
   pause: Pause,
   locate: LocateFixed,
   calendar: CalendarDays,
+  remind: Bell,
   down: ChevronDown,
   next: ArrowRight,
   swap: ArrowUpDown,

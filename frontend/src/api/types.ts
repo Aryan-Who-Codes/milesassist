@@ -10,6 +10,13 @@ export interface Place {
   timezone: string // "America/Chicago"
 }
 
+export interface TruckStop {
+  name: string
+  town: string // "Cheyenne, WY"
+  lat: number
+  lon: number
+}
+
 export interface PlanRequest {
   origin: { label: string; lat: number; lon: number }
   destination: { label: string; lat: number; lon: number }

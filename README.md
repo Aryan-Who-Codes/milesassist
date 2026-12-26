@@ -48,7 +48,7 @@ And because trucks also drive at night:
 | A recommendation with a reason | The big card and the "Why" below it | `recommendation.py` |
 | A heatmap with a 0 to 48 hour slider | The squares and the bars under the map | `corridor.py`, `MapController.ts` |
 
-It is a Django REST API and a React + TypeScript page with a MapLibre map. Routes and place search come from TomTom, a list of towns from GeoNames, weather from Open-Meteo, official warnings from the US National Weather Service, the map from OpenFreeMap, and the satellite photos from Sentinel-2 cloudless by EOX. There is no login and no database, because nothing has to be stored.
+It is a Django REST API and a React + TypeScript page with a MapLibre map. Routes, place search and truck stops come from TomTom, a list of towns from GeoNames, weather from Open-Meteo, official warnings from the US National Weather Service, the map from OpenFreeMap, and the satellite photos from Sentinel-2 cloudless by EOX. There is no login and no database, because nothing has to be stored.
 
 ## How a plan is made
 
@@ -140,6 +140,10 @@ After the plan is on screen, the page asks the US National Weather Service for t
 
 For more than 8 hours of driving the app adds the 30 minute break of the US rules to the arrival, and for more than 11 hours the 10-hour rests too, with the mile where each one is due. "Print trip sheet" puts them on paper with every checkpoint, for the cab. That is for one driver who starts rested. The ratings use the drive without stops.
 
+Under the break are the last few truck stops the driver reaches before it is due, with their mile and a link to Google Maps. TomTom finds them, and the page keeps those within 2 miles of the road. They come after the plan, so they never hold it up. The code is in `truck_stops.py` and `frontend/src/lib/truckStops.ts`.
+
+"Remind me" saves a later trip as a calendar file with one reminder, an hour before the start. The link in it plans the trip again with the weather of that moment. The calendar of the phone does the reminding, because a push message from a server would need stored trips and a server that never sleeps.
+
 ## Why it runs in two places
 
 | | Vercel, the main link | Render, the second one |
@@ -207,6 +211,7 @@ The tests never call an outside service, so they need no key. GitHub runs all of
 
 - **Not an offline app.** Without a connection the page says so and keeps the open plan, but it can't plan a new trip or be opened again.
 - **Breaks are not in the ratings.** The app says when you arrive with the breaks, but each checkpoint is rated for a drive without stops.
+- **Truck stops are only places.** The app doesn't know whether one has free parking or is open, and for a drive of more than 11 hours it doesn't list any.
 - **US only.** With Canada switched on, TomTom put "Cheyenne Way, Ontario" above "Cheyenne, WY". A route between two US cities can still cross Canada, like Buffalo to Detroit, and then the app says so.
 - **Small places need their whole name.** TomTom's geocoder does not complete words: "Denv" gives it Dent, Missouri. So the server has its own list of the 7,512 US towns with 5,000 people or more and finds those while you type. TomTom adds the rest, addresses and ZIP codes.
 - **About 13 days ahead.** The forecast covers 16 days and has to reach past the trip and the 48 hours of the heatmap.
@@ -257,7 +262,7 @@ Every field is checked twice: in the browser, so the driver sees the problem nex
 <details>
 <summary><b>Privacy</b>: what is sent where</summary>
 
-The TomTom key stays on the server. There are no accounts, no cookies and no tracking. The browser remembers the empty weight, the checkpoint distance and the map style, nothing else. A planned trip is also in the address of the page, after the `#`, so a reload, Back and Forward work and a link can be shared. Browsers don't send that part to any server. A trip that starts or ends at "My location" is left out of the address. TomTom gets the search text and the two places, Open-Meteo and the National Weather Service get points along the routes, sometimes straight from the browser, and OpenFreeMap sees which part of the map is open, as does EOX when the satellite photos are on. The server log has no visitor addresses and no search texts.
+The TomTom key stays on the server. There are no accounts, no cookies and no tracking. The browser remembers the empty weight, the checkpoint distance and the map style, nothing else. A planned trip is also in the address of the page, after the `#`, so a reload, Back and Forward work and a link can be shared. Browsers don't send that part to any server. A trip that starts or ends at "My location" is left out of the address. TomTom gets the search text, the two places and a point on the road before the break, Open-Meteo and the National Weather Service get points along the routes, sometimes straight from the browser, and OpenFreeMap sees which part of the map is open, as does EOX when the satellite photos are on. The server log has no visitor addresses and no search texts.
 
 </details>
 

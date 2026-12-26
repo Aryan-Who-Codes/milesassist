@@ -1,5 +1,5 @@
 import { fetchWeather, type WeatherRequest } from './weather'
-import type { Place, Plan, PlanRequest } from './types'
+import type { Place, Plan, PlanRequest, TruckStop } from './types'
 
 const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
@@ -44,6 +44,11 @@ async function request<T>(path: string, timeoutMs: number, options: RequestInit 
 export async function searchPlaces(query: string, signal?: AbortSignal): Promise<Place[]> {
   const path = `/api/places/?q=${encodeURIComponent(query)}`
   return (await request<{ results: Place[] }>(path, 15_000, { signal })).results
+}
+
+export async function findTruckStops({ lat, lon }: { lat: number; lon: number }, signal?: AbortSignal): Promise<TruckStop[]> {
+  const path = `/api/truck-stops/?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`
+  return (await request<{ results: TruckStop[] }>(path, 20_000, { signal })).results
 }
 
 // Usually 5 to 20 seconds. A sleeping server and a busy weather service can each add a minute.

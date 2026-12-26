@@ -9,6 +9,7 @@ from rest_framework.test import APIClient
 from trips.apps import tomtom_key_is_set
 from trips.services import errors
 from trips.services.geocoding import Place
+from trips.services.truck_stops import TruckStop
 from trips.throttles import PlansPerHour, PlansPerMinute, SearchesPerHour, SearchesPerMinute
 
 TRIP = {
@@ -179,6 +180,14 @@ def test_searches_are_limited_per_visitor(client, monkeypatch, limit):
     monkeypatch.setattr("trips.views.search_places", lambda text: [])
     monkeypatch.setattr(limit, "rate", f"3/{limit.rate.split('/')[1]}")
     assert [client.get("/api/places/", {"q": "Dallas"}).status_code for _ in range(4)] == [200, 200, 200, 429]
+
+
+def test_truck_stops(client, monkeypatch):
+    monkeypatch.setattr("trips.views.truck_stops_near", lambda lat, lon: [TruckStop("Pilot", "Cheyenne, WY", lat, lon)])
+    response = client.get("/api/truck-stops/", {"lat": "41.1", "lon": "-104.7"})
+    assert response.json() == {"results": [{"name": "Pilot", "town": "Cheyenne, WY", "lat": 41.1, "lon": -104.7}]}
+    for wrong in ({}, {"lat": "95", "lon": "0"}, {"lat": "nan", "lon": "0"}):
+        assert client.get("/api/truck-stops/", wrong).status_code == 400
 
 
 def test_health(client):

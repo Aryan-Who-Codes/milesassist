@@ -6,6 +6,7 @@ import type { IconName } from '../lib/icons'
 import { formatMiles, formatTime, formatTyped, townOf } from '../lib/format'
 import { riskVerdict } from '../lib/notes'
 import { RISK_BY_KEY, RISK_LEVELS } from '../lib/risk'
+import { BreakStops } from './BreakStops'
 import { Icon } from './Icon'
 import { RankingTable } from './RankingTable'
 import { StartHours } from './StartHours'
@@ -42,7 +43,11 @@ export function RecommendationBanner({ plan, good }: { plan: Plan; good: GoodDep
         </Fact>
         {/* a longer drive needs a night's rest too, and gets a warning (lib/notes.ts) */}
         {breaks && !breaks.rests && !do_not_travel && (
-          <Fact icon="pause" title={`30 min break by mile ${Math.floor(breaks.stops[0].mile)}`}>
+          <Fact
+            icon="pause"
+            title={`30 min break by mile ${Math.floor(breaks.stops[0].mile)}`}
+            below={<BreakStops route={best} mile={breaks.stops[0].mile} />}
+          >
             US rules ask for it after 8 hours of driving. With it you arrive {formatTime(breaks.arrival, plan.destination.timezone)}.
           </Fact>
         )}
@@ -118,7 +123,7 @@ export function RecommendationSign({ plan }: { plan: Plan }) {
           </>
         )}
       </div>
-      <TakeAlong />
+      <TakeAlong plan={plan} />
     </div>
   )
 }

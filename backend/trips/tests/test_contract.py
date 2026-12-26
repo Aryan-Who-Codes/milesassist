@@ -10,6 +10,7 @@ from trips.services import risk
 from trips.services.geocoding import MIN_QUERY_LENGTH, Place
 from trips.services.planner import plan_trip
 from trips.services.sampling import ALLOWED_INTERVALS
+from trips.services.truck_stops import TruckStop
 
 from .test_planner import NOW, TRIP, services  # noqa: F401 (services is a fixture)
 
@@ -39,6 +40,7 @@ def test_the_answer_has_the_fields_the_frontend_expects(types, services):  # noq
         "Heatmap": plan["heatmap"],
         "HeatmapCell": plan["heatmap"]["cells"][0],
         "Place": asdict(Place("Dallas, TX", 32.8, -96.8, "America/Chicago")),
+        "TruckStop": asdict(TruckStop("Pilot", "Cheyenne, WY", 41.1, -104.7)),
     }
     assert {name: set(part) for name, part in parts.items()} == {name: types[name] for name in parts}
 
