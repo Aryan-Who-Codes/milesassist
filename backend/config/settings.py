@@ -23,7 +23,9 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):   # set by Render
     ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
-# Render ends HTTPS in front of the app and redirects http:// itself.
+# Set by Vercel: the address of the site, and the one of this deployment.
+ALLOWED_HOSTS += [os.environ[name] for name in ("VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL") if os.environ.get(name)]
+# Render and Vercel end HTTPS in front of the app and redirect http:// themselves.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_HSTS_SECONDS = 0 if DEBUG else 365 * 24 * 3600
 SILENCED_SYSTEM_CHECKS = [

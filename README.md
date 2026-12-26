@@ -4,7 +4,7 @@
 
 It picks a truck route by the weather you will meet on the way, not the weather outside right now.
 
-**[Open the live app](https://milesassist.onrender.com)** and press "Use an example trip". The free server sleeps when nobody uses it, so the first plan can take a minute.
+**[Open the live app](https://milesassist-truck.vercel.app)** and press "Use an example trip". There is a [second copy on Render](https://milesassist.onrender.com), see [Why it runs in two places](#why-it-runs-in-two-places).
 
 [![CI](https://github.com/Aryan-Who-Codes/milesassist/actions/workflows/ci.yml/badge.svg)](https://github.com/Aryan-Who-Codes/milesassist/actions/workflows/ci.yml)
 
@@ -44,6 +44,7 @@ And because trucks also drive at night:
 | Checkpoints along each route | The dots, and "Show all checkpoints" | `sampling.py` |
 | Weather at the arrival time of each checkpoint | Open a checkpoint | `weather.py`, `forecast.py` |
 | Risk from Low to No Travel, with the load rules | The colours, always with a letter too | `risk.py` |
+| The rules themselves | "How the weather is rated", with the wind limits of your load | `risk.py` |
 | A recommendation with a reason | The big card and the "Why" below it | `recommendation.py` |
 | A heatmap with a 0 to 48 hour slider | The squares and the bars under the map | `corridor.py`, `MapController.ts` |
 
@@ -85,6 +86,7 @@ With more than 40,000 lb, High wind counts as Severe. With more than 30,000 lb, 
 | Question | What I did |
 | --- | --- |
 | What is 34.6 mph, between "25–34" and "35–44"? | The ranges have no gaps. A level starts at its first number, so 34.6 is still Moderate. |
+| Where exactly is the forecast for? | Within about half a mile of the checkpoint. I first shared one forecast between points up to 3 miles apart, until a checkpoint with 44.7 mph was shown with 45.1 and became No Travel instead of Severe. |
 | Rain of exactly 0.25 in/hr is in two rows. | A value on the line gets the higher level. |
 | Is the load the cargo or the whole truck? | The cargo. "Over 30,000 lb" means more than 30,000, so exactly 30,000 is not over. |
 | Where do No Travel miles rank? | First, before Severe miles. If every route has some, the app says not to go. |
@@ -130,13 +132,24 @@ The heatmap is made of squares because MapLibre's own heatmap layer shows how cl
 
 When the recommended route has any risk, the app looks for a later start with less. The heatmap answer already holds the risk of every square for the next 48 hours, so the page follows each route through its squares, one possible departure hour at a time, and needs no extra request. It compares miles the way the ranking does, worst level first: 5 Severe miles instead of 100 is worth a tip, even though the worst level is the same. The first hour with clearly less risk wins, and the faster route when two are equal.
 
-The squares are coarser than the checkpoints. So a later start has to beat both the ratings on screen and what the squares say about leaving now, by at least 10 miles. When the road is Low already, the app says until when it stays that way. Both are estimates, so the tip only offers to plan that time, and the new plan gives the exact rating. The code is in `frontend/src/lib/betterDeparture.ts`.
+The squares are coarser than the checkpoints. So a later start has to beat both the ratings on screen and what the squares say about leaving now, by at least 10 miles. When the road is Low already, the app says until when it stays that way. A row of bars shows every hour the driver could leave, when that changes something. All of this is an estimate, so the tip only offers to plan that time, and the new plan gives the exact rating. The code is in `frontend/src/lib/betterDeparture.ts`.
 
 ## Official warnings and breaks
 
 After the plan is on screen, the page asks the US National Weather Service for the warnings at up to 12 places on the chosen route, and shows those that are in force when the truck is there. They don't change the rating, because the brief defines that, but they can say more than it does: on December 25 the road out of Buffalo was Low by the table and under a Lake Effect Snow Warning. If the service doesn't answer, the plan stays as it is. Finding no warning is not a promise, so the page doesn't say "no warnings".
 
 For more than 8 hours of driving the app adds the 30 minute break of the US rules to the arrival, and for more than 11 hours the 10-hour rests too, with the mile where each one is due. "Print trip sheet" puts them on paper with every checkpoint, for the cab. That is for one driver who starts rested. The ratings use the drive without stops.
+
+## Why it runs in two places
+
+| | Vercel, the main link | Render, the second one |
+| --- | --- | --- |
+| First visit | Starts in seconds | The free server sleeps after 15 minutes and needs about a minute |
+| How Django runs | On demand, in as many copies as needed | As one server that stays up while it is used |
+| Caches and limits per visitor | Each copy has its own, and they are gone when it stops | One for everybody, because there is one process |
+| Addresses | Page and API share one, so no CORS | One for the page and one for the API |
+
+Vercel is the main link because nobody should wait a minute for a first answer. Render stays because it runs Django the way a normal server would, and because a demo should not depend on one free service. Both run the same code from the same commit: `vercel.json` and `render.yaml` are the only difference.
 
 ## Run it on your computer
 
@@ -197,9 +210,9 @@ The tests never call an outside service, so they need no key. GitHub runs all of
 - **US only.** With Canada switched on, TomTom put "Cheyenne Way, Ontario" above "Cheyenne, WY". A route between two US cities can still cross Canada, like Buffalo to Detroit, and then the app says so.
 - **Small places need their whole name.** TomTom's geocoder does not complete words: "Denv" gives it Dent, Missouri. So the server has its own list of the 7,512 US towns with 5,000 people or more and finds those while you type. TomTom adds the rest, addresses and ZIP codes.
 - **About 13 days ahead.** The forecast covers 16 days and has to reach past the trip and the 48 hours of the heatmap.
-- **Free weather calls.** Open-Meteo allows 10,000 a day and 600 a minute, and counts every point on the map as one. Dallas to Fort Worth costs about 50, Denver to Salt Lake City 125, New York to Los Angeles 380, or 870 with a checkpoint every 10 miles. Answers are kept for an hour. When the limit per minute is reached, the server waits for the next minute instead of giving up.
-- **Not for business use as it is.** Open-Meteo's free plan is for non-commercial use, so a real product needs the paid one. It also counts calls by IP address, and apps on Render share theirs. On December 26 other apps had used up the day before this one made its first plan. So when the server gets no more weather, the visitor's browser fetches it, with an allowance of its own, and the server rates it as always. That weather is only used for that one trip.
-- **One server process.** The caches and the limits per visitor live in its memory. A second one would need a shared cache such as Redis.
+- **Free weather calls.** Open-Meteo allows 10,000 a day and 600 a minute, and counts every point on the map as one. Dallas to Fort Worth costs about 50, Denver to Salt Lake City 125, New York to Los Angeles 370, or about 900 with a checkpoint every 10 miles. Answers are kept for an hour. When the limit per minute is reached, the server waits for the next minute instead of giving up.
+- **Not for business use as it is.** Open-Meteo's free plan is for non-commercial use, so a real product needs the paid one. It also counts calls by IP address, and apps on Render and Vercel share theirs. On December 26 other apps had used up the day before this one made its first plan. So when the server gets no more weather, the visitor's browser fetches it, with an allowance of its own, and the server rates it as always. That weather is only used for that one trip.
+- **No shared cache.** The caches and the limits per visitor live in the memory of the server. On Vercel, where there can be several copies, the limits are only approximate. A real product needs a shared cache such as Redis.
 
 ## More detail
 
@@ -245,6 +258,15 @@ Every field is checked twice: in the browser, so the driver sees the problem nex
 <summary><b>Privacy</b>: what is sent where</summary>
 
 The TomTom key stays on the server. There are no accounts, no cookies and no tracking. The browser remembers the empty weight, the checkpoint distance and the map style, nothing else. A planned trip is also in the address of the page, after the `#`, so a reload, Back and Forward work and a link can be shared. Browsers don't send that part to any server. A trip that starts or ends at "My location" is left out of the address. TomTom gets the search text and the two places, Open-Meteo and the National Weather Service get points along the routes, sometimes straight from the browser, and OpenFreeMap sees which part of the map is open, as does EOX when the satellite photos are on. The server log has no visitor addresses and no search texts.
+
+</details>
+
+<details>
+<summary><b>Deploy on Vercel</b>: one project, two services</summary>
+
+1. Import the repository in Vercel. `vercel.json` describes the page and the API.
+2. Add `TOMTOM_API_KEY`, `DJANGO_SECRET_KEY` (any long random text) and `NUM_PROXIES` with the value `1`.
+3. Deploy. The page calls the API on its own address, so there is nothing else to connect.
 
 </details>
 
