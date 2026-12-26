@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from trips.serializers import MAX_WEIGHT_LB, PlanRequestSerializer
+from trips.services import risk
 from trips.services.geocoding import MIN_QUERY_LENGTH, Place
 from trips.services.planner import plan_trip
 from trips.services.sampling import ALLOWED_INTERVALS
@@ -44,6 +45,23 @@ def test_the_answer_has_the_fields_the_frontend_expects(types, services):  # noq
 
 def test_the_request_has_the_fields_the_backend_expects(types):
     assert types["PlanRequest"] | {"weather"} == set(PlanRequestSerializer().fields)   # the client adds it when needed
+
+
+def test_the_risk_rules_are_the_same():
+    """The page shows them, so they must not drift apart from the ones that rate."""
+    text = read("lib/limits.ts")
+
+    def numbers(name):
+        return [float(n.replace("_", "")) for n in re.findall(r"[\d._]+", re.search(rf"const {name} = (.+)", text)[1])]
+
+    def starts(bands, *above):
+        return [*(limit for limit, _ in reversed(bands)), *above]
+
+    assert numbers("WIND_MPH") == starts(risk.WIND_MPH)
+    assert numbers("RAIN_IN_HR") == starts(risk.RAIN_IN_HR, risk.RAIN_NO_TRAVEL_ABOVE)
+    assert numbers("SNOW_IN_HR") == starts(risk.SNOW_IN_HR, risk.SNOW_NO_TRAVEL_ABOVE)
+    assert numbers("NO_TRAVEL_LOAD_LB") == [risk.NO_TRAVEL_LOAD_LB]
+    assert numbers("SEVERE_LOAD_LB") == [risk.SEVERE_LOAD_LB]
 
 
 def test_the_limits_are_the_same():

@@ -1,10 +1,12 @@
+import type { Plan } from '../api/types'
 import type { BetterDeparture } from '../lib/betterDeparture'
 import { formatMiles, formatTyped } from '../lib/format'
 import { RISK_LEVELS } from '../lib/risk'
 import { Icon } from './Icon'
+import { StartHours } from './StartHours'
 
 /** A personal tip: for this truck and this trip, a later start would have calmer weather. */
-export function BetterDepartureCard({ better, onPlan }: { better: BetterDeparture; onPlan: () => void }) {
+export function BetterDepartureCard({ plan, better, onPlan }: { plan: Plan; better: BetterDeparture; onPlan: () => void }) {
   const { hoursLater, departure, route, worst, miles, now } = better
   const level = RISK_LEVELS[worst].label
   return (
@@ -21,6 +23,7 @@ export function BetterDepartureCard({ better, onPlan }: { better: BetterDepartur
             : `${route.label} looks ${level} for about ${formatMiles(Math.max(1, miles))} instead of ${formatMiles(now.miles)}`}
         .
       </p>
+      <StartHours plan={plan} route={route} picked={hoursLater} />
       <button
         type="button"
         onClick={onPlan}

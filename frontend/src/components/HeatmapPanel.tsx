@@ -3,7 +3,7 @@ import type { Heatmap, Plan, Route } from '../api/types'
 import type { MapController } from '../map/MapController'
 import { formatSliderTime, formatTick } from '../lib/format'
 import { truckPose, truckRisk } from '../lib/geo'
-import { RISK_BY_KEY, RISK_LEVELS, riskHeat, type RiskMeta } from '../lib/risk'
+import { BAR_HEIGHTS, RISK_BY_KEY, RISK_LEVELS, riskHeat, type RiskMeta } from '../lib/risk'
 import { lightAt } from '../lib/sun'
 import { worstByHour } from '../lib/timeline'
 import { Icon } from './Icon'
@@ -15,8 +15,6 @@ const PARKED_STEP_MS = 250 // after the arrival only the weather changes
 const TICKS = [0, 12, 24, 36, 48]
 /** The middle of the thumb, which is 24 px wide, at that hour. */
 const thumbAt = (hour: number, hours: number) => `calc(12px + (100% - 24px) * ${hour / hours})`
-
-const BAR_HEIGHTS = [18, 45, 65, 82, 100] // percent, from Low to No Travel
 
 interface Props {
   plan: Plan

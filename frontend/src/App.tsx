@@ -10,6 +10,7 @@ import { ConnectionMessage, LoadingPlan, PlanProblem } from './components/Notice
 import { RankingRules, RoutesHeading, RecommendationBanner } from './components/RecommendationBanner'
 import { RouteCard } from './components/RouteCard'
 import { RouteStrip } from './components/RouteStrip'
+import { RiskRules } from './components/RiskRules'
 import { HeatmapSkeleton, MapSkeleton, RoutesSkeleton, TipSkeleton } from './components/Skeletons'
 import { TripForm } from './components/TripForm'
 import { TripSheet } from './components/TripSheet'
@@ -159,7 +160,7 @@ export default function App() {
               {isPending && <TipSkeleton />}
               {plan && <RecommendationBanner plan={plan} good={good ?? null} />}
               {better && values && (
-                <BetterDepartureCard better={better} onPlan={() => submit({ ...values, departure: better.departure })} />
+                <BetterDepartureCard plan={plan!} better={better} onPlan={() => submit({ ...values, departure: better.departure })} />
               )}
               {plan && route && <BeforeYouGo key={plan.generated_at} plan={plan} route={route} trip={trip} />}
             </div>
@@ -176,6 +177,7 @@ export default function App() {
                     ))}
                   </section>
                   <RankingRules routes={plan.routes} />
+                  {trip && <RiskRules loadLb={trip.load_lb} />}
                 </div>
                 <div className="space-y-3">
                   <RouteStrip plan={plan} route={route} selected={checkpoint} onSelect={(index) => selectCheckpoint(route.id, index)} />

@@ -29,6 +29,9 @@ export const riskHeat = (risk: RiskMeta) => `light-dark(${risk.heat}, ${risk.dar
 
 export const RISK_BY_KEY = Object.fromEntries(RISK_LEVELS.map((r) => [r.key, r])) as Record<RiskKey, RiskMeta>
 
+/** How high a bar for a level is, in percent, from Low to No Travel. */
+export const BAR_HEIGHTS = [18, 45, 65, 82, 100]
+
 export const CAUSES: Record<string, string> = { w: 'wind', r: 'rain', s: 'snow' }
 
 // By rank, so the recommended route always has the same colour: navy, then sky blue, then plum. They are calm next to the green of

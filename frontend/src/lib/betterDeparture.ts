@@ -96,6 +96,22 @@ export function betterDeparture(plan: Plan): BetterDeparture | null {
   return best
 }
 
+/**
+ * The worst level on a route for every later start the forecast map covers, from now on. The first one is the rating on screen.
+ * Empty when nothing changes, because then there is nothing to see.
+ */
+export function levelsByStart(plan: Plan, route: Route): number[] {
+  if (!plan.heatmap) return []
+  const starts = laterStarts(plan, plan.heatmap)
+  const levels = [RISK_BY_KEY[route.worst_risk].level]
+  for (let later = 1; later <= plan.heatmap.hours && starts.canPlan(later); later++) {
+    const miles = starts.miles(route, later)
+    if (!miles) break
+    levels.push(worstOf(miles))
+  }
+  return levels.every((level) => level === levels[0]) ? [] : levels
+}
+
 /** When the recommended route is Low the whole way: how long the driver can wait before that changes. */
 export function goodDeparture(plan: Plan): GoodDeparture | null {
   const { heatmap, routes } = plan

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { makeCheckpoint, makePlan, makeRoute } from '../test/plan'
-import { betterDeparture, goodDeparture } from './betterDeparture'
+import { betterDeparture, goodDeparture, levelsByStart } from './betterDeparture'
 
 /** Two hours of driving through two squares. `risks` has one digit per hour for the second square. */
 function stormyPlan(risks: string, changes = {}) {
@@ -83,4 +83,13 @@ it('needs less risk than the ratings on screen, not only than the squares', () =
   const plan = manyMiles('33333', '33300')
   plan.routes[0].miles_by_risk = { low: 40, moderate: 0, high: 0, severe: 60, no_travel: 0 }
   expect(betterDeparture(plan)).toBeNull()
+})
+
+it('has a level for every hour the driver could leave', () => {
+  const plan = stormyPlan('0033331330')
+  const levels = levelsByStart(plan, plan.routes[0])
+  expect(levels.length).toBeGreaterThan(3)
+  expect(new Set(levels).size).toBeGreaterThan(1)
+  const same = stormyPlan('0'.repeat(49), { worst_risk: 'low' })
+  expect(levelsByStart(same, same.routes[0])).toEqual([]) // nothing to see
 })

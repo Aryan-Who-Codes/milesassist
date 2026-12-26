@@ -8,19 +8,21 @@ import { riskVerdict } from '../lib/notes'
 import { RISK_BY_KEY, RISK_LEVELS } from '../lib/risk'
 import { Icon } from './Icon'
 import { RankingTable } from './RankingTable'
+import { StartHours } from './StartHours'
 import { TakeAlong } from './TakeAlong'
 
 // Dark when the way is clear. Yellow warns and red stops, as on the road.
 const ANSWER = { go: 'answer', caution: 'answer answer-caution', stop: 'answer answer-stop' }
 
 /** One thing to know: what it is in a few words, and one line more. */
-function Fact({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
+function Fact({ icon, title, children, below }: { icon: IconName; title: string; children: ReactNode; below?: ReactNode }) {
   return (
     <li className="flex gap-3 px-4 py-3">
       <Icon name={icon} className="mt-px h-[18px] w-[18px]" />
       <div className="min-w-0 flex-1">
         <h3 className="text-sm leading-tight font-semibold tracking-[-0.015em]">{title}</h3>
         <p className="mt-1 text-[13px] leading-snug text-slate-600">{children}</p>
+        {below}
       </div>
     </li>
   )
@@ -45,7 +47,7 @@ export function RecommendationBanner({ plan, good }: { plan: Plan; good: GoodDep
           </Fact>
         )}
         {good && (
-          <Fact icon="clock" title="Good time to leave">
+          <Fact icon="clock" title="Good time to leave" below={<StartHours plan={plan} route={good.route} />}>
             {good.until ? (
               <>
                 {good.route.label} looks Low if you leave by <strong className="font-semibold text-ink">{formatTyped(good.until)}</strong>
