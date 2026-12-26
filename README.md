@@ -12,7 +12,7 @@ A normal weather app shows a city at a time. A truck is in a different place eve
 
 ![Three routes as coloured bars. Route A has two Severe parts, at mile 125 and mile 175. Routes B and C are Low all the way](docs/roads.jpg)
 
-This is a real plan for Sunday, December 27, leaving Denver at 10 AM for Salt Lake City. Route A is the fastest and drives through 50 miles of Severe wind. Route B stays Low from start to end and takes 21 minutes longer, so the app says: take Route B.
+This is a real plan for Sunday, December 27, leaving Denver at 10 AM for Salt Lake City, with the forecast of the day before. Route A is the fastest and drives through 50 miles of Severe wind. Route B stays Low from start to end and takes 21 minutes longer, so the app says: take Route B.
 
 ## What you do and what you get
 
@@ -269,6 +269,10 @@ The free API goes to sleep after 15 minutes without visitors and needs about a m
 - Use a search that completes words while typing.
 - Collect errors from the live app in one place, for example with Sentry.
 
-## Use of AI
+## How I worked
 
-I built this with Claude Code. The first commit is large because it holds the whole first version, which was put on GitHub once it worked. The commits after it are the changes since then. I gave it the brief and my rules, and made the product decisions, such as starting the form with typical values, and using only free services. Claude wrote most of the code, the tests and this README, and tried the app in a browser. More AI reviewers then looked for problems in the code, the design and the wording, and their findings were worked in.
+I used an AI assistant, Claude Code, to work on the code with me. What the app does and how it should feel were my decisions: I turned down two complete designs before this one, separated the warnings a driver has to check from the ones that are only good to know, and asked for a map that can fill the screen on its own. I went through the screens myself and sent back what was confusing.
+
+The rules from the brief are the part that must not be wrong, so they are covered by tests, together with the arrival times and the ranking.
+
+The first commit is large because it holds the whole first version, which was put on GitHub once it worked. The commits after it are the changes since then.
