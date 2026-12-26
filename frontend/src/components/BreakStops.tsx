@@ -20,7 +20,7 @@ export function BreakStops({ route, mile, timezone, onShow }: Props) {
     queryKey: ['truck-stops', point],
     queryFn: ({ signal }) => findTruckStops(point, signal),
     staleTime: 60 * 60_000,
-    retry: false,
+    retry: 2, // a search that fails once usually works a second later
   })
   if (isError) return <p className={NOTE}>The truck stops could not be loaded.</p>
   if (!data) return <p className={NOTE}>Looking for truck stops…</p>
